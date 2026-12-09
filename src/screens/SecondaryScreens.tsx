@@ -9,75 +9,104 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLLECTIONS_ALBUMS, VERSES_CORPUS } from '../data/verses';
+import { Colors, Fonts, Radii, Spacing } from '../theme/tokens';
+import { CircleIconButton, GoldButton, Panel } from '../components/UI';
+import { VERSES_CORPUS } from '../data/verses';
 import { useApp } from '../store/AppContext';
-import { Colors, Radii, Spacing } from '../theme/tokens';
-import { CobaltCard, GoldButton, OutlineButton } from '../components/UI';
 
-const SubHeader: React.FC<{ title: string; onBack: () => void }> = ({ title, onBack }) => (
-  <View style={styles.subHeader}>
-    <TouchableOpacity style={styles.backBtn} onPress={onBack}>
-      <Ionicons name="arrow-back" size={20} color={Colors.ivory} />
-      <Text style={styles.backText}>Retour</Text>
-    </TouchableOpacity>
-    <Text style={styles.subHeaderTitle}>{title}</Text>
-    <View style={{ width: 50 }} />
-  </View>
-);
+const ALBUMS: { name: string; total: number }[] = [
+  { name: 'Salut et grâce', total: 65 },
+  { name: 'Sagesse', total: 51 },
+  { name: 'Courage et combat spirituel', total: 35 },
+  { name: 'Paix et consolation', total: 32 },
+  { name: 'Foi et confiance', total: 58 },
+  { name: 'Promesses', total: 52 },
+  { name: 'Repentance et sainteté', total: 29 },
+  { name: 'Prière et communion', total: 56 },
+  { name: 'Espérance et résurrection', total: 42 },
+  { name: 'Amour et service', total: 48 },
+];
 
-/* 1. Collection (21 albums thématiques) */
 export const CollectionScreen: React.FC<{
   onBack: () => void;
-  onPractice: (verseId?: string) => void;
-}> = ({ onBack, onPractice }) => {
+  onPracticeVerse: (verseId: string) => void;
+  hideTopBar?: boolean;
+}> = ({ onBack, onPracticeVerse, hideTopBar }) => {
   const { state } = useApp();
+  const [selectedAlbum, setSelectedAlbum] = useState<string | null>(null);
+  const masteredCount = state.masteredIds.length;
+  const startedAlbums = ALBUMS.filter((a) =>
+    VERSES_CORPUS.some((v) => v.collection === a.name && state.masteredIds.includes(v.id))
+  ).length;
 
   return (
-    <View style={styles.screen}>
-      <SubHeader title="Ma collection" onBack={onBack} />
-      <ScrollView contentContainerStyle={styles.content}>
-        <CobaltCard style={{ gap: 6 }}>
-          <Text style={styles.eyebrow}>CORPUS THÉMATIQUE</Text>
-          <Text style={styles.bigVal}>{state.masteredIds.length} / 700</Text>
-          <Text style={styles.bodyText}>
-            Passages répartis dans 21 albums thématiques (Louis Segond 1910).
-          </Text>
-          <GoldButton
-            title="Réviser mes passages à confirmer"
-            icon="refresh-outline"
-            onPress={() => onPractice(state.reinforceIds[0] || VERSES_CORPUS[0].id)}
-            style={{ marginTop: 8 }}
-          />
-        </CobaltCard>
+    <View style={styles.root}>
+      {!hideTopBar ? (
+        <View style={styles.subHeader}>
+          <CircleIconButton icon="arrow-back" onPress={onBack} size={38} />
+          <Text style={styles.subTitle}>Ma collection</Text>
+        </View>
+      ) : null}
 
-        <View style={{ gap: 8 }}>
-          {COLLECTIONS_ALBUMS.map((album) => {
-            const masteredInAlbum = VERSES_CORPUS.filter(
-              (v) => v.collection === album.title && state.masteredIds.includes(v.id)
-            ).length;
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.countPillWrap}>
+          <View style={styles.countPill}>
+            <Text style={styles.countPillText}>{masteredCount} / 700</Text>
+          </View>
+        </View>
+
+        <Text style={styles.titleSerif}>Ma collection</Text>
+        <Text style={styles.desc}>
+          Chaque passage maîtrisé rejoint son album thématique. Un album est complet lorsque tous ses passages sont maîtrisés.
+        </Text>
+
+        {/* Carte Collection */}
+        <Panel style={styles.collectionBanner}>
+          <View>
+            <Text style={styles.eyebrow}>COLLECTION</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 4 }}>
+              <Text style={styles.bigGold}>{masteredCount}</Text>
+              <Text style={styles.bigDenom}> / 700</Text>
+            </View>
+          </View>
+          <View style={styles.albumsPill}>
+            <Ionicons name="ribbon-outline" size={14} color={Colors.gold300} style={{ marginRight: 6 }} />
+            <Text style={styles.albumsPillText}>{startedAlbums} albums entamés</Text>
+          </View>
+        </Panel>
+
+        <Text style={[styles.eyebrow, { marginTop: 6 }]}>ALBUMS THÉMATIQUES</Text>
+
+        <View style={styles.albumGrid}>
+          {ALBUMS.map((album) => {
+            const albumVerses = VERSES_CORPUS.filter((v) => v.collection === album.name);
+            const done = albumVerses.filter((v) => state.masteredIds.includes(v.id)).length;
+            const pct = Math.round((done / album.total) * 100);
+            const isOpen = selectedAlbum === album.name;
+
             return (
               <TouchableOpacity
-                key={album.id}
-                style={styles.albumRow}
+                key={album.name}
+                style={[styles.albumCard, isOpen && { borderColor: Colors.gold400 }]}
                 onPress={() => {
-                  const first = VERSES_CORPUS.find((v) => v.collection === album.title);
-                  onPractice(first?.id || VERSES_CORPUS[0].id);
+                  if (albumVerses.length > 0) {
+                    setSelectedAlbum(isOpen ? null : album.name);
+                  } else {
+                    onPracticeVerse(VERSES_CORPUS[0].id);
+                  }
                 }}
+                activeOpacity={0.85}
               >
-                <View style={styles.albumIcon}>
-                  <Ionicons
-                    name={album.icon as keyof typeof Ionicons.glyphMap}
-                    size={20}
-                    color={Colors.brandGold}
-                  />
+                <Text style={styles.albumTitle} numberOfLines={2}>
+                  {album.name}
+                </Text>
+                <Text style={styles.albumSub}>
+                  {done} / {album.total} maîtrisés
+                </Text>
+                <View style={styles.albumTrack}>
+                  <View style={[styles.albumFill, { width: `${Math.max(0, pct)}%` }]} />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.albumTitle}>{album.title}</Text>
-                  <Text style={styles.albumSub}>
-                    {masteredInAlbum} / {album.totalCount} passages
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={Colors.ivory60} />
+                <Text style={styles.albumPct}>{pct} %</Text>
               </TouchableOpacity>
             );
           })}
@@ -87,266 +116,432 @@ export const CollectionScreen: React.FC<{
   );
 };
 
-/* 2. Assistant Nouvel Engagement (4 étapes) */
 export const NewEngagementScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { createEngagement } = useApp();
   const [step, setStep] = useState(1);
-  const [targetCount, setTargetCount] = useState<number>(10);
-  const [customCount, setCustomCount] = useState('10');
-  const [deadlineDays, setDeadlineDays] = useState<number>(30);
-  const [title, setTitle] = useState('Mon engagement quotidien');
+  const [targetCount, setTargetCount] = useState(10);
+  const [customCount, setCustomCount] = useState('');
+  const [title, setTitle] = useState('Plan personnel');
+  const [deadline, setDeadline] = useState('30 jours');
 
-  const handleConfirm = () => {
-    const count = Math.max(1, Math.min(200, Number(customCount) || targetCount));
-    createEngagement(count, deadlineDays, title.trim() || 'Mon engagement');
+  const handleFinish = () => {
+    const parsed = parseInt(customCount, 10);
+    const finalCount = !isNaN(parsed) && parsed > 0 ? parsed : targetCount;
+    const deadlineDays = parseInt(deadline, 10) || 30;
+    createEngagement(finalCount, deadlineDays, title.trim() || `Objectif ${finalCount} passages`);
+    Alert.alert('Engagement créé', `${finalCount} passages · Échéance ${deadline}.`);
     onBack();
   };
 
   return (
-    <View style={styles.screen}>
-      <SubHeader title={`Nouvel engagement · Étape ${step}/4`} onBack={onBack} />
-      <ScrollView contentContainerStyle={styles.content}>
-        <CobaltCard style={{ gap: 14 }}>
-          {step === 1 && (
+    <View style={styles.root}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Retour + Étape X / 4 */}
+        <View style={styles.stepTopRow}>
+          <TouchableOpacity
+            onPress={() => (step > 1 ? setStep(step - 1) : onBack())}
+            style={styles.backTextBtn}
+          >
+            <Ionicons name="arrow-back" size={18} color={Colors.ivory} style={{ marginRight: 8 }} />
+            <Text style={styles.backText}>Retour</Text>
+          </TouchableOpacity>
+          <Text style={styles.stepCounter}>Étape {step} / 4</Text>
+        </View>
+
+        {/* 4 segments */}
+        <View style={styles.segmentsRow}>
+          {[1, 2, 3, 4].map((s) => (
+            <View key={s} style={[styles.seg, s <= step && styles.segActive]} />
+          ))}
+        </View>
+
+        <Panel style={{ padding: 20, gap: 14 }}>
+          {step === 1 ? (
             <>
-              <Text style={styles.sectionTitle}>Combien de passages ?</Text>
-              <Text style={styles.bodyText}>
-                Choisissez un objectif (5, 10, 20, 30 passages) ou un nombre personnalisé de 1 à
-                200.
+              <Text style={styles.cardTitleSerif}>Combien de passages ?</Text>
+              <Text style={styles.desc}>
+                Un objectif réaliste vaut mieux qu’un objectif ambitieux abandonné.
               </Text>
-              <View style={styles.chipWrap}>
-                {[5, 10, 20, 30].map((n) => (
-                  <TouchableOpacity
-                    key={n}
-                    style={[styles.chip, targetCount === n && styles.chipActive]}
-                    onPress={() => {
-                      setTargetCount(n);
-                      setCustomCount(String(n));
-                    }}
-                  >
-                    <Text style={[styles.chipText, targetCount === n && { color: Colors.goldInk }]}>
-                      {n} passages
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+              <View style={styles.countBoxesRow}>
+                {[5, 10, 20, 30].map((n) => {
+                  const active = targetCount === n && !customCount;
+                  return (
+                    <TouchableOpacity
+                      key={n}
+                      onPress={() => {
+                        setTargetCount(n);
+                        setCustomCount('');
+                      }}
+                      style={[styles.countBox, active && styles.countBoxActive]}
+                    >
+                      <Text style={styles.countBoxNum}>{n}</Text>
+                      <Text style={styles.countBoxLbl}>passages</Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
+
+              <Text style={styles.eyebrow}>OU UN NOMBRE PERSONNALISÉ</Text>
               <TextInput
+                style={styles.input}
                 value={customCount}
                 onChangeText={setCustomCount}
-                keyboardType="numeric"
-                placeholder="Personnalisé (1-200)"
-                placeholderTextColor={Colors.ivory40}
-                style={styles.input}
+                keyboardType="number-pad"
+                placeholder="Nombre personnalisé"
+                placeholderTextColor={Colors.ivory60}
+              />
+
+              <GoldButton
+                title="Continuer"
+                trailingIcon="arrow-forward"
+                onPress={() => setStep(2)}
+                style={{ marginTop: 4 }}
               />
             </>
-          )}
+          ) : null}
 
-          {step === 2 && (
+          {step === 2 ? (
             <>
-              <Text style={styles.sectionTitle}>Quelle échéance ?</Text>
-              <View style={styles.chipWrap}>
-                {[7, 14, 30, 60].map((d) => (
+              <Text style={styles.cardTitleSerif}>Quelle échéance ?</Text>
+              <Text style={styles.desc}>Choisissez le rythme qui vous convient.</Text>
+              <View style={{ gap: 10 }}>
+                {['14 jours', '30 jours', '60 jours', '90 jours'].map((d) => (
                   <TouchableOpacity
                     key={d}
-                    style={[styles.chip, deadlineDays === d && styles.chipActive]}
-                    onPress={() => setDeadlineDays(d)}
+                    onPress={() => setDeadline(d)}
+                    style={[styles.choiceRow, deadline === d && styles.countBoxActive]}
                   >
-                    <Text style={[styles.chipText, deadlineDays === d && { color: Colors.goldInk }]}>
-                      {d} jours
-                    </Text>
+                    <Text style={styles.choiceText}>{d}</Text>
+                    {deadline === d ? (
+                      <Ionicons name="checkmark-circle" size={18} color={Colors.gold300} />
+                    ) : null}
                   </TouchableOpacity>
                 ))}
               </View>
+              <GoldButton title="Continuer" trailingIcon="arrow-forward" onPress={() => setStep(3)} />
             </>
-          )}
+          ) : null}
 
-          {step === 3 && (
+          {step === 3 ? (
             <>
-              <Text style={styles.sectionTitle}>Nommer votre engagement</Text>
+              <Text style={styles.cardTitleSerif}>Nommez votre engagement</Text>
               <TextInput
+                style={styles.input}
                 value={title}
                 onChangeText={setTitle}
-                placeholder="Ex: Promesses du mois"
-                placeholderTextColor={Colors.ivory40}
-                style={styles.input}
+                placeholder="Ex : Psaumes de paix"
+                placeholderTextColor={Colors.ivory60}
               />
+              <GoldButton title="Continuer" trailingIcon="arrow-forward" onPress={() => setStep(4)} />
             </>
-          )}
+          ) : null}
 
-          {step === 4 && (
+          {step === 4 ? (
             <>
-              <Text style={styles.sectionTitle}>Récapitulatif</Text>
-              <Text style={styles.bodyText}>
-                Titre : {title}
-                {'\n'}Objectif : {Math.max(1, Math.min(200, Number(customCount) || targetCount))}{' '}
-                passages
-                {'\n'}Échéance : {deadlineDays} jours
+              <Text style={styles.cardTitleSerif}>Récapitulatif</Text>
+              <Text style={styles.desc}>
+                Titre : {title}{'\n'}
+                Objectif : {parseInt(customCount, 10) > 0 ? customCount : targetCount} passages{'\n'}
+                Échéance : {deadline}
               </Text>
+              <GoldButton title="Valider l’engagement" onPress={handleFinish} />
             </>
-          )}
-
-          <View style={styles.dualRow}>
-            {step > 1 && (
-              <OutlineButton
-                title="Précédent"
-                onPress={() => setStep((s) => s - 1)}
-                style={{ flex: 1 }}
-              />
-            )}
-            {step < 4 ? (
-              <GoldButton
-                title="Suivant"
-                onPress={() => setStep((s) => s + 1)}
-                style={{ flex: 1 }}
-              />
-            ) : (
-              <GoldButton title="Valider l’engagement" onPress={handleConfirm} style={{ flex: 1 }} />
-            )}
-          </View>
-        </CobaltCard>
+          ) : null}
+        </Panel>
       </ScrollView>
     </View>
   );
 };
 
-/* 3. Défi Bonus Kids */
-export const KidsScreen: React.FC<{
-  onBack: () => void;
-  onStartKidsChallenge: () => void;
-}> = ({ onBack, onStartKidsChallenge }) => (
-  <View style={styles.screen}>
-    <SubHeader title="Défi Bonus Kids" onBack={onBack} />
-    <ScrollView contentContainerStyle={styles.content}>
-      <CobaltCard style={{ gap: 10, alignItems: 'center', padding: Spacing.lg }}>
-        <Ionicons name="happy-outline" size={48} color={Colors.brandGold} />
-        <Text style={styles.sectionTitle}>Une aventure dans la Bible</Text>
-        <Text style={[styles.bodyText, { textAlign: 'center' }]}>
-          Espace conçu pour les enfants : quiz adaptés, histoires bibliques et défis en famille.
-        </Text>
-      </CobaltCard>
-      <View style={{ gap: 10 }}>
-        <GoldButton title="Défi entre enfants" icon="play" onPress={onStartKidsChallenge} />
-        <OutlineButton
-          title="Espace parent"
-          icon="shield-outline"
-          onPress={() => Alert.alert('Espace parent', 'Suivi simplifié de la progression enfant.')}
-        />
-        <OutlineButton
-          title="Créer un profil enfant"
-          icon="person-add-outline"
-          onPress={() => Alert.alert('Profil enfant', 'Profil prêt pour la prochaine partie !')}
-        />
-        <OutlineButton title="Découvrir Pro Versets+" icon="arrow-back" onPress={onBack} />
+export const KidsScreen: React.FC<{ onBack: () => void; onPlayKids: () => void }> = ({
+  onBack,
+  onPlayKids,
+}) => {
+  const { state } = useApp();
+  return (
+    <View style={styles.root}>
+      <View style={styles.subHeader}>
+        <CircleIconButton icon="arrow-back" onPress={onBack} size={38} />
+        <Text style={styles.subTitle}>Défi Bonus Kids</Text>
       </View>
-    </ScrollView>
-  </View>
-);
+      <ScrollView contentContainerStyle={styles.content}>
+        <Panel goldBorder style={{ gap: 12 }}>
+          <Text style={styles.cardTitleSerif}>Parcours Junior (6 à 12 ans)</Text>
+          <Text style={styles.desc}>
+            Des versets courts, des questions ludiques et des étoiles à collectionner en famille.
+          </Text>
+          <Text style={{ color: Colors.gold300, fontWeight: '700' }}>
+            Étoiles accumulées : {state.stars} ⭐
+          </Text>
+          <GoldButton title="Lancer une partie Kids" icon="play" onPress={onPlayKids} />
+        </Panel>
+      </ScrollView>
+    </View>
+  );
+};
 
-/* 4. Connexion / Compte */
 export const AuthScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const { setDisplayName } = useApp();
-  const [pseudo, setPseudo] = useState('');
-  const [password, setPassword] = useState('');
+  const { state, setDisplayName } = useApp();
+  const [email, setEmail] = useState('');
+  const [pseudo, setPseudo] = useState(state.displayName);
 
-  const handleLogin = () => {
-    if (!pseudo.trim()) {
-      Alert.alert('Champ requis', 'Veuillez saisir votre pseudo.');
-      return;
-    }
-    setDisplayName(pseudo.trim());
-    Alert.alert('Profil mis à jour', `Bienvenue ${pseudo.trim()} !`);
+  const handleConnect = () => {
+    if (pseudo.trim()) setDisplayName(pseudo.trim());
+    Alert.alert('Profil mis à jour', 'Vos données restent sauvegardées localement sur votre appareil.');
     onBack();
   };
 
   return (
-    <View style={styles.screen}>
-      <SubHeader title="Mon compte ProVersets+" onBack={onBack} />
+    <View style={styles.root}>
+      <View style={styles.subHeader}>
+        <CircleIconButton icon="arrow-back" onPress={onBack} size={38} />
+        <Text style={styles.subTitle}>Connexion</Text>
+      </View>
       <ScrollView contentContainerStyle={styles.content}>
-        <CobaltCard style={{ gap: 12 }}>
-          <Text style={styles.sectionTitle}>Se connecter</Text>
+        <Panel style={{ gap: 12 }}>
+          <Text style={styles.cardTitleSerif}>Créer un profil</Text>
+          <Text style={styles.eyebrow}>PSEUDO</Text>
           <TextInput
+            style={styles.input}
             value={pseudo}
             onChangeText={setPseudo}
-            placeholder="Pseudo"
-            placeholderTextColor={Colors.ivory40}
-            style={styles.input}
+            placeholder="Votre nom"
+            placeholderTextColor={Colors.ivory60}
           />
+          <Text style={styles.eyebrow}>ADRESSE E-MAIL (OPTIONNEL)</Text>
           <TextInput
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Mot de passe"
-            placeholderTextColor={Colors.ivory40}
-            secureTextEntry
             style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            placeholder="exemple@mail.com"
+            placeholderTextColor={Colors.ivory60}
+            keyboardType="email-address"
+            autoCapitalize="none"
           />
-          <GoldButton title="Continuer" onPress={handleLogin} />
-          <OutlineButton title="Créer un compte" onPress={handleLogin} />
-        </CobaltCard>
+          <GoldButton title="Enregistrer" onPress={handleConnect} style={{ marginTop: 6 }} />
+        </Panel>
       </ScrollView>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg },
+  root: { flex: 1 },
   subHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: Spacing.md,
-    paddingVertical: 12,
-    backgroundColor: Colors.navy950,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(120, 189, 243, 0.16)',
+    paddingVertical: 10,
+    gap: 12,
   },
-  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  backText: { color: Colors.ivory, fontSize: 14, fontWeight: '600' },
-  subHeaderTitle: { color: Colors.gold200, fontSize: 15, fontWeight: '700' },
-  content: { padding: Spacing.md, paddingBottom: 36, gap: 12 },
-  eyebrow: { color: Colors.gold300, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  bigVal: { color: Colors.brandGold, fontSize: 28, fontWeight: '800' },
-  sectionTitle: { color: Colors.ivory, fontSize: 18, fontWeight: '700' },
-  bodyText: { color: Colors.ivory60, fontSize: 13, lineHeight: 20 },
-  albumRow: {
+  subTitle: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontSize: 21,
+    fontWeight: '700',
+  },
+  content: {
+    paddingHorizontal: Spacing.md,
+    paddingBottom: 28,
+    gap: 12,
+  },
+  countPillWrap: {
+    alignItems: 'flex-end',
+  },
+  countPill: {
+    backgroundColor: 'rgba(12, 42, 86, 0.88)',
+    borderRadius: Radii.pill,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  countPillText: {
+    color: Colors.ivory,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  titleSerif: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontSize: 28,
+    fontWeight: '700',
+    marginTop: -6,
+  },
+  desc: {
+    color: Colors.ivory80,
+    fontSize: 13.5,
+    lineHeight: 20,
+  },
+  collectionBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    backgroundColor: Colors.navy900,
-    borderRadius: Radii.md,
-    padding: 13,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
+    justifyContent: 'space-between',
+    padding: 18,
   },
-  albumIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.navy800,
+  eyebrow: {
+    color: Colors.ivory60,
+    fontSize: 11.5,
+    fontWeight: '700',
+    letterSpacing: 1.5,
+  },
+  bigGold: {
+    color: Colors.gold300,
+    fontSize: 32,
+    fontWeight: '800',
+  },
+  bigDenom: {
+    color: Colors.ivory60,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  albumsPill: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  albumTitle: { color: Colors.ivory, fontSize: 14, fontWeight: '700' },
-  albumSub: { color: Colors.ivory60, fontSize: 12, marginTop: 2 },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    backgroundColor: 'rgba(6, 22, 52, 0.85)',
     borderRadius: Radii.pill,
-    backgroundColor: Colors.navy900,
     borderWidth: 1,
-    borderColor: Colors.cardBorder,
-  },
-  chipActive: { backgroundColor: Colors.gold300, borderColor: Colors.brandGold },
-  chipText: { color: Colors.ivory80, fontSize: 13, fontWeight: '700' },
-  input: {
-    backgroundColor: Colors.navy900,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    borderRadius: Radii.sm,
-    color: Colors.ivory,
+    borderColor: 'rgba(208, 164, 89, 0.45)',
     paddingHorizontal: 12,
-    paddingVertical: 11,
+    paddingVertical: 7,
+  },
+  albumsPillText: {
+    color: Colors.ivory,
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  albumGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  albumCard: {
+    width: '48%',
+    backgroundColor: 'rgba(9, 34, 74, 0.88)',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    padding: 14,
+    gap: 6,
+  },
+  albumTitle: {
+    color: Colors.ivory,
+    fontSize: 14.5,
+    fontWeight: '800',
+    lineHeight: 19,
+  },
+  albumSub: {
+    color: Colors.ivory60,
+    fontSize: 12,
+  },
+  albumTrack: {
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: 'rgba(246, 242, 230, 0.12)',
+    marginTop: 4,
+    overflow: 'hidden',
+  },
+  albumFill: {
+    height: '100%',
+    backgroundColor: Colors.brandGold,
+    borderRadius: 3,
+  },
+  albumPct: {
+    color: Colors.gold300,
+    fontSize: 12.5,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  stepTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  backTextBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  backText: {
+    color: Colors.ivory,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  stepCounter: {
+    color: Colors.ivory60,
+    fontSize: 13,
+  },
+  segmentsRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 4,
+  },
+  seg: {
+    flex: 1,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: 'rgba(246, 242, 230, 0.15)',
+  },
+  segActive: {
+    backgroundColor: Colors.gold300,
+  },
+  cardTitleSerif: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontSize: 23,
+    fontWeight: '700',
+  },
+  countBoxesRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  countBox: {
+    flex: 1,
+    backgroundColor: 'rgba(12, 42, 86, 0.85)',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  countBoxActive: {
+    borderColor: Colors.gold300,
+    backgroundColor: 'rgba(208, 164, 89, 0.15)',
+  },
+  countBoxNum: {
+    color: Colors.gold200,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  countBoxLbl: {
+    color: Colors.ivory80,
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  input: {
+    backgroundColor: 'rgba(5, 19, 46, 0.9)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: Colors.ivory,
     fontSize: 15,
   },
-  dualRow: { flexDirection: 'row', gap: 10 },
+  choiceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(10, 36, 78, 0.85)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+  choiceText: {
+    color: Colors.ivory,
+    fontSize: 15,
+    fontWeight: '700',
+  },
 });

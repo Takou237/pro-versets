@@ -1,15 +1,27 @@
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import {
+  ImageBackground,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { useApp } from '../store/AppContext';
+import { Colors, Fonts, Radii, Spacing } from '../theme/tokens';
+import { ActionRow, GoldButton, Panel, Pill } from '../components/UI';
 import { VERSES_CORPUS } from '../data/verses';
-import { Colors, Radii, Spacing } from '../theme/tokens';
-import { AppModal, CobaltCard, GoldButton, OutlineButton } from '../components/UI';
+import { useApp } from '../store/AppContext';
+
+const studioBookImg = require('../../assets/images/studio-book.webp');
 
 interface AvancerScreenProps {
   onOpenBible: () => void;
   onOpenCollection: () => void;
-  onOpenPractice: (verseId?: string) => void;
+  onOpenPractice: (verseId?: string, count?: number) => void;
   onOpenNewEngagement: () => void;
   onOpenSettings: () => void;
 }
@@ -23,272 +35,482 @@ export const AvancerScreen: React.FC<AvancerScreenProps> = ({
 }) => {
   const { state } = useApp();
   const [query, setQuery] = useState('');
-  const [showExplorerModal, setShowExplorerModal] = useState(false);
+  const [showExplorer, setShowExplorer] = useState(false);
+  const [selectedTheme, setSelectedTheme] = useState<string>('Tous');
   const [showTrainModal, setShowTrainModal] = useState(false);
-  const [exerciseType, setExerciseType] = useState('Alterner les exercices');
-  const [passagePool, setPassagePool] = useState('Tous les passages');
+  const [trainMode, setTrainMode] = useState('Alterner les exercices');
+  const [trainScope, setTrainScope] = useState('Tous les passages');
 
-  const filteredVerses = query.trim()
-    ? VERSES_CORPUS.filter(
-        (v) =>
-          v.reference.toLowerCase().includes(query.toLowerCase()) ||
-          v.text.toLowerCase().includes(query.toLowerCase()) ||
-          v.collection.toLowerCase().includes(query.toLowerCase())
-      )
-    : [];
+  const themes = useMemo(() => ['Tous', ...Array.from(new Set(VERSES_CORPUS.map((v) => v.collection)))], []);
+
+  const filteredVerses = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return VERSES_CORPUS.filter((v) => {
+      const matchTheme = selectedTheme === 'Tous' || v.collection === selectedTheme;
+      const matchQuery =
+        !q ||
+        v.reference.toLowerCase().includes(q) ||
+        v.text.toLowerCase().includes(q) ||
+        v.collection.toLowerCase().includes(q) ||
+        v.book.toLowerCase().includes(q);
+      return matchTheme && matchQuery;
+    });
+  }, [query, selectedTheme]);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.h1}>Avancer</Text>
-      <Text style={styles.subtitle}>Un passage de plus, chaque jour.</Text>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      {/* Carte Héro Avancer */}
+      <View style={styles.heroWrap}>
+        <ImageBackground source={studioBookImg} style={styles.heroBg} imageStyle={{ opacity: 0.72 }}>
+          <LinearGradient
+            colors={['rgba(7, 29, 68, 0.95)', 'rgba(8, 34, 78, 0.78)', 'rgba(8, 34, 78, 0.25)']}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={styles.heroInner}
+          >
+            <View style={styles.heroTitleRow}>
+              <Ionicons name="book-outline" size={22} color={Colors.gold300} style={{ marginRight: 10 }} />
+              <Text style={styles.heroTitle}>Avancer</Text>
+            </View>
+            <Text style={styles.heroSub}>Un passage de plus, chaque jour.</Text>
+          </LinearGradient>
+        </ImageBackground>
+      </View>
 
-      {/* Recherche */}
-      <View style={styles.searchBox}>
-        <Ionicons name="search-outline" size={18} color={Colors.ivory60} />
+      {/* Barre de recherche */}
+      <View style={styles.searchBar}>
+        <Ionicons name="search" size={18} color={Colors.ivory60} style={{ marginRight: 10 }} />
         <TextInput
+          style={styles.searchInput}
           value={query}
           onChangeText={setQuery}
-          placeholder="Rechercher un passage"
-          placeholderTextColor={Colors.ivory40}
-          style={styles.searchInput}
+          placeholder="Référence, mots, thème, livre..."
+          placeholderTextColor={Colors.ivory60}
         />
-        {query ? (
-          <TouchableOpacity onPress={() => setQuery('')}>
-            <Ionicons name="close-circle" size={18} color={Colors.ivory60} />
-          </TouchableOpacity>
-        ) : null}
+        <TouchableOpacity onPress={() => setShowExplorer((v) => !v)}>
+          <Ionicons
+            name="funnel-outline"
+            size={18}
+            color={showExplorer ? Colors.gold300 : Colors.ivory60}
+          />
+        </TouchableOpacity>
       </View>
 
-      {filteredVerses.length > 0 && (
-        <CobaltCard style={{ gap: 8 }}>
-          <Text style={styles.cardEyebrow}>RÉSULTATS ({filteredVerses.length})</Text>
-          {filteredVerses.slice(0, 5).map((v) => (
+      {(query.trim().length > 0 || showExplorer) && (
+        <Panel style={{ gap: 10 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {themes.map((t) => (
+              <Pill key={t} label={t} active={selectedTheme === t} onPress={() => setSelectedTheme(t)} />
+            ))}
+          </ScrollView>
+          {filteredVerses.slice(0, 6).map((v) => (
             <TouchableOpacity
               key={v.id}
-              style={styles.resultRow}
+              style={styles.verseItem}
               onPress={() => onOpenPractice(v.id)}
+              activeOpacity={0.85}
             >
-              <View style={{ flex: 1 }}>
-                <Text style={styles.resultRef}>{v.reference}</Text>
-                <Text style={styles.resultText} numberOfLines={2}>
-                  {v.text}
-                </Text>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={styles.verseRef}>{v.reference}</Text>
+                <Text style={styles.verseTheme}>{v.collection}</Text>
               </View>
-              <Ionicons name="play-circle-outline" size={22} color={Colors.brandGold} />
+              <Text style={styles.verseText} numberOfLines={2}>
+                {v.text}
+              </Text>
             </TouchableOpacity>
           ))}
-        </CobaltCard>
+        </Panel>
       )}
 
-      {/* Ma feuille de route */}
-      <CobaltCard style={{ gap: 8 }}>
-        <Text style={styles.sectionTitle}>Ma feuille de route</Text>
-        <Text style={styles.bodyText}>
-          Objectif : {state.masteredIds.length} / 40 extraits ancrés · {state.reinforceIds.length}{' '}
-          à réviser
-        </Text>
-        <GoldButton
-          title="Choisir mes premiers versets"
-          icon="play-outline"
-          onPress={() => setShowTrainModal(true)}
-          style={{ marginTop: 6 }}
-        />
-      </CobaltCard>
-
-      {/* Cartes principales */}
-      <CobaltCard onPress={() => setShowExplorerModal(true)}>
-        <View style={styles.rowBetween}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.sectionTitle}>Explorer</Text>
-            <Text style={styles.bodyText}>
-              Catégories, livres, thèmes, popularité et difficulté
-            </Text>
+      {/* Grille 2 colonnes : Ma feuille de route | Explorer */}
+      <View style={styles.twoCol}>
+        <Panel style={styles.colCard}>
+          <View style={styles.squareIcon}>
+            <Ionicons name="sunny-outline" size={18} color={Colors.ivory80} />
           </View>
-          <Ionicons name="compass-outline" size={24} color={Colors.gold300} />
-        </View>
-      </CobaltCard>
+          <Text style={styles.colTitle}>Ma feuille de route</Text>
+          <Text style={styles.colDesc}>
+            Objectif : {state.masteredIds.length} / 40 extraits ancrés
+          </Text>
 
-      <CobaltCard onPress={onOpenNewEngagement}>
-        <View style={styles.rowBetween}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.sectionTitle}>Nouvel engagement</Text>
-            <Text style={styles.bodyText}>5, 10, 20, 30 passages ou un nombre personnalisé</Text>
+          <TouchableOpacity
+            onPress={() => onOpenPractice(state.reinforceIds[0])}
+            style={styles.outlineGoldPill}
+          >
+            <Text style={styles.outlineGoldText}>{state.reinforceIds.length} à réviser</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => onOpenPractice()}
+            style={styles.outlineGoldPill}
+          >
+            <Text style={styles.outlineGoldText}>Choisir mes premiers versets</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => onOpenPractice()}
+            style={styles.playPill}
+            activeOpacity={0.82}
+          >
+            <Ionicons name="play-circle-outline" size={28} color={Colors.ivory} style={{ marginRight: 8 }} />
+            <Text style={styles.playPillText}>État{'\n'}des{'\n'}lieux</Text>
+          </TouchableOpacity>
+        </Panel>
+
+        <Panel style={styles.colCard}>
+          <View style={styles.squareIcon}>
+            <Ionicons name="book-outline" size={18} color={Colors.ivory80} />
           </View>
-          <Ionicons name="flag-outline" size={24} color={Colors.gold300} />
-        </View>
-      </CobaltCard>
-
-      <CobaltCard onPress={onOpenBible}>
-        <View style={styles.rowBetween}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.sectionTitle}>Lire la Bible</Text>
-            <Text style={styles.bodyText}>Accès direct aux 66 livres · Louis Segond 1910</Text>
-          </View>
-          <Ionicons name="book-outline" size={24} color={Colors.gold300} />
-        </View>
-      </CobaltCard>
-
-      {/* Actions rapides */}
-      <Text style={styles.eyebrow}>ACTIONS RAPIDES</Text>
-      <View style={{ gap: 10 }}>
-        <GoldButton title="M’entraîner" icon="fitness-outline" onPress={() => setShowTrainModal(true)} />
-        <OutlineButton
-          title="Collections et réglages"
-          icon="albums-outline"
-          onPress={onOpenCollection}
-        />
-        <OutlineButton title="Réglages du jeu" icon="options-outline" onPress={onOpenSettings} />
+          <Text style={styles.colTitle}>Explorer</Text>
+          <Text style={styles.colDesc}>
+            Catégories, livres, thèmes, popularité et difficulté.
+          </Text>
+          <View style={{ flex: 1 }} />
+          <TouchableOpacity
+            onPress={() => setShowExplorer(true)}
+            style={styles.parcourirBtn}
+            activeOpacity={0.82}
+          >
+            <Text style={styles.parcourirText}>Parcourir</Text>
+          </TouchableOpacity>
+        </Panel>
       </View>
 
-      {/* Modale Explorer */}
-      <AppModal
-        visible={showExplorerModal}
-        onClose={() => setShowExplorerModal(false)}
-        title="Explorer"
-        subtitle="Découvrir des passages"
-      >
-        <View style={{ gap: 10 }}>
-          <GoldButton
-            title="Chercher dans la Bible"
-            icon="book-outline"
-            onPress={() => {
-              setShowExplorerModal(false);
-              onOpenBible();
-            }}
-          />
-          <OutlineButton
-            title="Collections thématiques (21 albums)"
-            icon="albums-outline"
-            onPress={() => {
-              setShowExplorerModal(false);
-              onOpenCollection();
-            }}
-          />
-          <OutlineButton
-            title="Créer un engagement groupé"
-            icon="add-circle-outline"
-            onPress={() => {
-              setShowExplorerModal(false);
-              onOpenNewEngagement();
-            }}
-          />
+      {/* Carte Nouvel engagement */}
+      <Panel style={styles.engCard}>
+        <View style={{ flex: 1, paddingRight: 12 }}>
+          <Text style={styles.engTitle}>Nouvel engagement</Text>
+          <Text style={styles.engSub}>5, 10, 20, 30 passages ou un nombre personnalisé.</Text>
         </View>
-      </AppModal>
+        <TouchableOpacity onPress={onOpenNewEngagement} style={styles.createBtn} activeOpacity={0.82}>
+          <Text style={styles.createBtnText}>Créer</Text>
+        </TouchableOpacity>
+      </Panel>
 
-      {/* Modale M'entraîner */}
-      <AppModal
+      {/* 4 ActionRows */}
+      <ActionRow title="Lire la Bible" icon="book-outline" onPress={onOpenBible} />
+      <ActionRow title="Mes passages et engagements" icon="bookmark-outline" onPress={onOpenCollection} />
+      <ActionRow title="M’entraîner" icon="eye-outline" onPress={() => setShowTrainModal(true)} />
+      <ActionRow title="Collections et réglages" icon="layers-outline" onPress={onOpenSettings} />
+
+      {/* Modale M'entraîner (capture 15_practice.png) */}
+      <Modal
         visible={showTrainModal}
-        onClose={() => setShowTrainModal(false)}
-        title="M’entraîner"
-        subtitle="Séance sans note · 5 passage(s)"
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowTrainModal(false)}
       >
-        <Text style={styles.modalLabel}>EXERCICE</Text>
-        <View style={styles.chipWrap}>
-          {[
-            'Alterner les exercices',
-            'Retrouver la référence',
-            'Retrouver le passage',
-            'Mots du verset',
-          ].map((ex) => (
-            <TouchableOpacity
-              key={ex}
-              style={[styles.chip, exerciseType === ex && styles.chipActive]}
-              onPress={() => setExerciseType(ex)}
-            >
-              <Text style={[styles.chipText, exerciseType === ex && { color: Colors.gold200 }]}>
-                {ex}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <View style={styles.modalBackdrop}>
+          <LinearGradient colors={['#0d3269', '#071d45', '#051432']} style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>M’entraîner</Text>
+              <TouchableOpacity onPress={() => setShowTrainModal(false)} style={styles.closeBtn}>
+                <Ionicons name="close" size={20} color={Colors.ivory} />
+              </TouchableOpacity>
+            </View>
 
-        <Text style={styles.modalLabel}>PASSAGES</Text>
-        <View style={styles.chipWrap}>
-          {['Mon engagement', 'À renforcer', 'Mes passages', 'Tous les passages'].map((pool) => (
+            <Text style={styles.fieldLabel}>Exercice</Text>
             <TouchableOpacity
-              key={pool}
-              style={[styles.chip, passagePool === pool && styles.chipActive]}
-              onPress={() => setPassagePool(pool)}
+              style={styles.selectBox}
+              onPress={() =>
+                setTrainMode((m) =>
+                  m === 'Alterner les exercices' ? 'Texte à trous / Récitation' : 'Alterner les exercices'
+                )
+              }
             >
-              <Text style={[styles.chipText, passagePool === pool && { color: Colors.gold200 }]}>
-                {pool}
-              </Text>
+              <Text style={styles.selectText}>{trainMode}</Text>
+              <Ionicons name="chevron-down" size={18} color={Colors.ivory80} />
             </TouchableOpacity>
-          ))}
-        </View>
 
-        <GoldButton
-          title="Commencer l’entraînement"
-          icon="play"
-          onPress={() => {
-            setShowTrainModal(false);
-            onOpenPractice(VERSES_CORPUS[0].id);
-          }}
-          style={{ marginTop: 18 }}
-        />
-      </AppModal>
+            <Text style={styles.fieldLabel}>Passages</Text>
+            <TouchableOpacity
+              style={styles.selectBox}
+              onPress={() =>
+                setTrainScope((s) =>
+                  s === 'Tous les passages' ? 'À renforcer uniquement' : 'Tous les passages'
+                )
+              }
+            >
+              <Text style={styles.selectText}>{trainScope}</Text>
+              <Ionicons name="chevron-down" size={18} color={Colors.ivory80} />
+            </TouchableOpacity>
+
+            <Text style={styles.sessionMeta}>Séance sans note · 5 passage(s)</Text>
+
+            <TouchableOpacity
+              style={styles.customBox}
+              onPress={() => {
+                setShowTrainModal(false);
+                onOpenPractice(undefined, 5);
+              }}
+            >
+              <Ionicons name="play" size={13} color={Colors.ivory80} style={{ marginRight: 8 }} />
+              <Text style={styles.selectText}>Personnaliser la séance</Text>
+            </TouchableOpacity>
+
+            <GoldButton
+              title="Commencer l’entraînement"
+              onPress={() => {
+                setShowTrainModal(false);
+                onOpenPractice(undefined, 5);
+              }}
+              style={{ marginTop: 18 }}
+            />
+          </LinearGradient>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg },
-  content: { padding: Spacing.md, paddingBottom: 32, gap: 12 },
-  h1: { color: Colors.ivory, fontSize: 32, fontWeight: '700' },
-  subtitle: { color: Colors.ivory60, fontSize: 14, marginBottom: 6 },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.navy900,
+  scroll: { flex: 1 },
+  content: {
+    paddingHorizontal: Spacing.md,
+    paddingTop: 6,
+    paddingBottom: 26,
+    gap: 12,
+  },
+  heroWrap: {
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: Colors.cardBorder,
-    borderRadius: Radii.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 8,
+    overflow: 'hidden',
   },
-  searchInput: { flex: 1, color: Colors.ivory, fontSize: 15 },
-  cardEyebrow: { color: Colors.gold300, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  resultRow: {
+  heroBg: {
+    width: '100%',
+  },
+  heroInner: {
+    paddingHorizontal: 18,
+    paddingVertical: 20,
+  },
+  heroTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.ivory08,
   },
-  resultRef: { color: Colors.brandGold, fontWeight: '700', fontSize: 14 },
-  resultText: { color: Colors.ivory80, fontSize: 12, marginTop: 2 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  sectionTitle: { color: Colors.ivory, fontSize: 17, fontWeight: '700' },
-  bodyText: { color: Colors.ivory60, fontSize: 13, marginTop: 3 },
-  eyebrow: {
-    color: Colors.ivory60,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1,
+  heroTitle: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontStyle: 'italic',
+    fontSize: 27,
+    fontWeight: '700',
+  },
+  heroSub: {
+    color: Colors.ivory80,
+    fontSize: 14,
     marginTop: 6,
   },
-  modalLabel: {
-    color: Colors.ivory60,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-    marginTop: 12,
-    marginBottom: 8,
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(6, 25, 58, 0.85)',
+    borderRadius: Radii.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(111, 173, 217, 0.42)',
+    paddingHorizontal: 16,
+    paddingVertical: 11,
   },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
+  searchInput: {
+    flex: 1,
+    color: Colors.ivory,
+    fontSize: 14.5,
+  },
+  twoCol: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  colCard: {
+    flex: 1,
+    padding: 14,
+    gap: 8,
+  },
+  squareIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: 'rgba(12, 46, 94, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(111, 173, 217, 0.4)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  colTitle: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontSize: 16.5,
+    fontWeight: '700',
+  },
+  colDesc: {
+    color: Colors.ivory60,
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  outlineGoldPill: {
+    alignSelf: 'flex-start',
+    borderRadius: Radii.pill,
+    borderWidth: 1,
+    borderColor: Colors.gold400,
+    backgroundColor: 'rgba(5, 22, 52, 0.8)',
     paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  outlineGoldText: {
+    color: Colors.ivory,
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  playPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderRadius: 22,
+    backgroundColor: 'rgba(15, 45, 92, 0.85)',
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    paddingHorizontal: 14,
     paddingVertical: 8,
+    marginTop: 2,
+  },
+  playPillText: {
+    color: Colors.ivory,
+    fontSize: 12.5,
+    fontWeight: '700',
+    lineHeight: 15,
+  },
+  parcourirBtn: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(15, 45, 92, 0.85)',
+    borderRadius: Radii.pill,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+  },
+  parcourirText: {
+    color: Colors.ivory,
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  engCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  engTitle: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  engSub: {
+    color: Colors.ivory60,
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginTop: 4,
+  },
+  createBtn: {
+    backgroundColor: 'rgba(14, 48, 96, 0.9)',
     borderRadius: Radii.pill,
     borderWidth: 1,
     borderColor: Colors.cardBorder,
-    backgroundColor: Colors.navy900,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
   },
-  chipActive: {
-    borderColor: Colors.brandGold,
-    backgroundColor: 'rgba(208, 164, 89, 0.16)',
+  createBtnText: {
+    color: Colors.ivory,
+    fontWeight: '700',
+    fontSize: 14,
   },
-  chipText: { color: Colors.ivory80, fontSize: 13, fontWeight: '600' },
+  verseItem: {
+    backgroundColor: 'rgba(5, 21, 50, 0.72)',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+  },
+  verseRef: { color: Colors.gold200, fontWeight: '800', fontSize: 14 },
+  verseTheme: { color: Colors.ivory60, fontSize: 11.5 },
+  verseText: { color: Colors.ivory80, fontSize: 13, marginTop: 4, lineHeight: 18 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(3, 11, 28, 0.78)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    borderTopLeftRadius: Radii.xl,
+    borderTopRightRadius: Radii.xl,
+    borderTopWidth: 1.5,
+    borderColor: 'rgba(112, 188, 255, 0.45)',
+    padding: Spacing.lg,
+    paddingBottom: 28,
+  },
+  modalHandle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(246, 242, 230, 0.3)',
+    marginBottom: 14,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 18,
+  },
+  modalTitle: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(8, 35, 76, 0.85)',
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fieldLabel: {
+    color: Colors.ivory80,
+    fontSize: 14,
+    marginBottom: 8,
+    marginTop: 6,
+  },
+  selectBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(6, 26, 62, 0.9)',
+    borderRadius: 12,
+    borderWidth: 1.2,
+    borderColor: '#4c8dff',
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    marginBottom: 10,
+  },
+  selectText: {
+    color: Colors.ivory,
+    fontSize: 14.5,
+  },
+  sessionMeta: {
+    color: Colors.ivory80,
+    fontSize: 14,
+    marginTop: 6,
+    marginBottom: 10,
+  },
+  customBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(8, 30, 68, 0.85)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
 });

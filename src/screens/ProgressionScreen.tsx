@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Colors, Fonts, Radii, Spacing } from '../theme/tokens';
+import { ActionRow, Panel, SheetModal } from '../components/UI';
 import { useApp } from '../store/AppContext';
-import { Colors, Radii, Spacing } from '../theme/tokens';
-import { AppModal, CobaltCard, OutlineButton } from '../components/UI';
+
+type Period = 'Jour' | 'Semaine' | 'Mois' | 'Période';
 
 interface ProgressionScreenProps {
   onOpenCollection: () => void;
@@ -14,249 +16,288 @@ export const ProgressionScreen: React.FC<ProgressionScreenProps> = ({
   onOpenCollection,
   onNavigateParcours,
 }) => {
-  const { state, dismissProgressionHelp } = useApp();
-  const [period, setPeriod] = useState<'Jour' | 'Semaine' | 'Mois' | 'Période'>('Mois');
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
-  const [showReviewsModal, setShowReviewsModal] = useState(false);
+  const { state } = useApp();
+  const [period, setPeriod] = useState<Period>('Mois');
+  const [showHint, setShowHint] = useState(true);
+  const [showDetail, setShowDetail] = useState(false);
 
   const mastered = state.masteredIds.length;
-  const inTraining = state.trainingIds.length;
+  const reinforce = state.reinforceIds.length;
+  const inProgress = state.trainingIds.length;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.eyebrow}>MAÎTRISE RÉELLE</Text>
-      <Text style={styles.h1}>Progression</Text>
-      <Text style={styles.subtitle}>
-        Acquis, régressions et temps actif — sur données datées.
-      </Text>
-
-      {!state.hideProgressionHelp && (
-        <View style={styles.helpBanner}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.helpTitle}>Des chiffres qui s’expliquent</Text>
-            <Text style={styles.helpBody}>
-              Chaque passage ancré exige une mémorisation vérifiée dans le temps.
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      {showHint ? (
+        <View style={styles.hintCard}>
+          <Ionicons name="information-circle-outline" size={18} color={Colors.gold300} style={{ marginTop: 2 }} />
+          <View style={{ flex: 1, marginHorizontal: 10 }}>
+            <Text style={styles.hintTitle}>Des chiffres qui s’expliquent</Text>
+            <Text style={styles.hintDesc}>
+              Touchez « Détail », un point de courbe ou la durée : chaque valeur ouvre son calcul et ses composants.
             </Text>
           </View>
-          <TouchableOpacity onPress={dismissProgressionHelp} hitSlop={8}>
-            <Ionicons name="close" size={18} color={Colors.ivory80} />
+          <TouchableOpacity onPress={() => setShowHint(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Ionicons name="close" size={18} color={Colors.ivory60} />
           </TouchableOpacity>
         </View>
-      )}
+      ) : null}
 
-      {/* Filtres temporels */}
-      <View style={styles.filterRow}>
-        {(['Jour', 'Semaine', 'Mois', 'Période'] as const).map((p) => {
+      <Text style={styles.eyebrow}>MAÎTRISE RÉELLE</Text>
+      <Text style={styles.title}>Progression</Text>
+      <Text style={styles.sub}>Acquis, régressions et temps actif — sur données datées.</Text>
+
+      {/* Sélecteur de période */}
+      <View style={styles.segmentWrap}>
+        {(['Jour', 'Semaine', 'Mois', 'Période'] as Period[]).map((p) => {
           const active = period === p;
           return (
             <TouchableOpacity
               key={p}
-              style={[styles.filterPill, active && styles.filterPillActive]}
               onPress={() => setPeriod(p)}
+              style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+              activeOpacity={0.8}
             >
-              <Text style={[styles.filterText, active && { color: Colors.goldInk }]}>{p}</Text>
+              <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{p}</Text>
             </TouchableOpacity>
           );
         })}
       </View>
 
-      {/* Citations ancrées */}
-      <CobaltCard style={{ gap: 8 }}>
-        <View style={styles.rowBetween}>
-          <Text style={styles.eyebrow}>CITATIONS ANCRÉES</Text>
-          <View style={styles.statusPill}>
-            <Text style={styles.statusPillText}>{mastered > 0 ? 'en hausse' : 'stable'}</Text>
-          </View>
-        </View>
+      <Text style={styles.dateRange}>Du 10 novembre 2026 au 9 décembre 2026 · Africa/Lagos</Text>
 
-        <View style={styles.rowBetween}>
-          <Text style={styles.bigCount}>{mastered} / 40</Text>
-          <TouchableOpacity onPress={() => setShowDetailsModal(true)}>
-            <Text style={styles.linkText}>Détail</Text>
+      {/* Carte Citations ancrées */}
+      <Panel goldBorder style={{ padding: 18 }}>
+        <View style={styles.cardTopRow}>
+          <Text style={styles.cardEyebrow}>CITATIONS ANCRÉES</Text>
+          <TouchableOpacity onPress={() => setShowDetail(true)}>
+            <Text style={styles.detailLink}>Détail</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.chartPlaceholder}>
-          <Text style={styles.chartLabel}>ÉVOLUTION DU STOCK ({period.toUpperCase()})</Text>
-          <View style={styles.barTrack}>
-            <View
-              style={[
-                styles.barFill,
-                { width: `${Math.min(100, Math.max(4, Math.round((mastered / 40) * 100)))}%` },
-              ]}
-            />
+        <View style={styles.bigStatRow}>
+          <Text style={styles.bigGoldNum}>{mastered}</Text>
+          <Text style={styles.bigDenom}> / 40</Text>
+          <View style={styles.stablePill}>
+            <Ionicons name="stats-chart" size={12} color={Colors.ivory80} style={{ marginRight: 5 }} />
+            <Text style={styles.stableText}>stable</Text>
           </View>
         </View>
-      </CobaltCard>
+      </Panel>
 
-      {/* Activité et sceaux */}
-      <CobaltCard style={{ gap: 12 }}>
-        <Text style={styles.sectionTitle}>Activité et sceaux</Text>
-
-        <View style={styles.subCard}>
-          <Text style={styles.eyebrow}>ACTIVITÉ</Text>
-          <Text style={styles.activityBig}>{state.activeMinutes} min</Text>
-          <Text style={styles.bodyText}>
-            {state.sessionsCount} séance{state.sessionsCount > 1 ? 's' : ''} ·{' '}
-            {state.evaluationsCount} évaluation{state.evaluationsCount > 1 ? 's' : ''} · fidélité{' '}
-            {state.sessionsCount > 0 ? 'active' : '—'}
-          </Text>
+      {/* Carte Évolution du stock */}
+      <Panel style={{ padding: 18 }}>
+        <View style={styles.cardTopRow}>
+          <Text style={styles.cardEyebrow}>ÉVOLUTION DU STOCK</Text>
+          <Text style={styles.maxLabel}>max {mastered}</Text>
         </View>
 
-        <View style={styles.subCard}>
-          <Text style={styles.eyebrow}>SCEAUX DE MÉMOIRE (OBJECTIF 40 PASSAGES)</Text>
-          <View style={styles.sealsRow}>
-            <View style={styles.sealBox}>
-              <Text style={styles.sealVal}>{inTraining}</Text>
-              <Text style={styles.sealLbl}>RETROUVÉ</Text>
-            </View>
-            <View style={styles.sealBox}>
-              <Text style={styles.sealVal}>{mastered}</Text>
-              <Text style={styles.sealLbl}>RETENU</Text>
-            </View>
-            <View style={styles.sealBox}>
-              <Text style={styles.sealVal}>{mastered}</Text>
-              <Text style={styles.sealLbl}>ANCRÉ</Text>
-            </View>
+        <View style={styles.emptyChartBox}>
+          <View style={styles.chartCircle}>
+            <Ionicons name="stats-chart" size={24} color={Colors.gold300} />
           </View>
-          <Text style={styles.ruleText}>
-            Trois rappels autonomes sur trois jours distincts, dont le premier et le dernier à dix
-            jours d’écart.
+          <Text style={styles.emptyChartText}>
+            La courbe évolue quand vos rappels autonomes aboutissent à un ancrage.
           </Text>
         </View>
+      </Panel>
 
-        <View style={styles.subCard}>
-          <Text style={styles.eyebrow}>RÉFÉRENCES RETROUVÉES</Text>
-          <Text style={styles.bodyText}>{inTraining} En entraînement</Text>
-        </View>
-      </CobaltCard>
+      {/* Activité et temps */}
+      <ActionRow
+        title="Activité et temps"
+        subtitle={`${state.evaluationsCount} évaluations · ${state.sessionsCount} session(s)`}
+        icon="time-outline"
+        onPress={() => setShowDetail(true)}
+      />
 
-      {/* Bas de page */}
-      <View style={styles.dualRow}>
-        <OutlineButton
-          title="Parcours des tribus"
-          icon="map-outline"
-          onPress={onNavigateParcours}
-          style={{ flex: 1 }}
-        />
-        <OutlineButton
-          title="Bilans et révisions"
-          icon="analytics-outline"
-          onPress={() => setShowReviewsModal(true)}
-          style={{ flex: 1 }}
-        />
-      </View>
+      {/* Sceaux de mémoire */}
+      <ActionRow
+        title="Ma collection"
+        subtitle={`${mastered} / 700 passages ancrés`}
+        icon="albums-outline"
+        onPress={onOpenCollection}
+      />
 
-      <AppModal
-        visible={showDetailsModal}
-        onClose={() => setShowDetailsModal(false)}
-        title="Détail des citations"
-      >
-        <Text style={styles.bodyText}>
-          Passages ancrés : {mastered} / 40{'\n'}À renforcer : {state.reinforceIds.length}
-          {'\n'}Chapitres bibliques lus : {state.readChapters.length}
-        </Text>
-      </AppModal>
+      <ActionRow
+        title="Sceaux de mémoire · 12 Tribus"
+        subtitle={`${state.stars} ⭐ cumulées`}
+        icon="ribbon-outline"
+        onPress={onNavigateParcours}
+      />
 
-      <AppModal
-        visible={showReviewsModal}
-        onClose={() => setShowReviewsModal(false)}
-        title="Bilans et révisions"
+      <SheetModal
+        visible={showDetail}
+        title="Détail des calculs"
+        subtitle={`Période : ${period}`}
+        onClose={() => setShowDetail(false)}
       >
         <View style={{ gap: 10 }}>
-          <OutlineButton
-            title="Ma collection (21 albums)"
-            icon="albums-outline"
-            onPress={() => {
-              setShowReviewsModal(false);
-              onOpenCollection();
-            }}
-          />
-          <OutlineButton
-            title={`Passages à renforcer (${state.reinforceIds.length})`}
-            icon="refresh-outline"
-            onPress={() => setShowReviewsModal(false)}
-          />
+          <Panel>
+            <Text style={styles.detailItem}>Passages maîtrisés : {mastered}</Text>
+            <Text style={styles.detailItem}>En progression : {inProgress}</Text>
+            <Text style={styles.detailItem}>À renforcer : {reinforce}</Text>
+            <Text style={styles.detailItem}>Chapitres lus : {state.readChapters.length} / 1189</Text>
+          </Panel>
         </View>
-      </AppModal>
+      </SheetModal>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg },
-  content: { padding: Spacing.md, paddingBottom: 32, gap: 12 },
-  eyebrow: { color: Colors.gold300, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  h1: { color: Colors.ivory, fontSize: 32, fontWeight: '700' },
-  subtitle: { color: Colors.ivory60, fontSize: 13 },
-  helpBanner: {
+  scroll: { flex: 1 },
+  content: {
+    paddingHorizontal: Spacing.md,
+    paddingTop: 6,
+    paddingBottom: 26,
+    gap: 12,
+  },
+  hintCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: 'rgba(10, 32, 68, 0.72)',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    padding: 12,
+  },
+  hintTitle: {
+    color: Colors.ivory,
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  hintDesc: {
+    color: Colors.ivory60,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 3,
+  },
+  eyebrow: {
+    color: Colors.ivory60,
+    fontSize: 11.5,
+    fontWeight: '700',
+    letterSpacing: 1.8,
+    marginTop: 2,
+  },
+  title: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontSize: 28,
+    fontWeight: '700',
+    marginTop: -4,
+  },
+  sub: {
+    color: Colors.ivory80,
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+  segmentWrap: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(5, 18, 44, 0.85)',
+    borderRadius: Radii.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(111, 173, 217, 0.25)',
+    padding: 4,
+    marginTop: 4,
+  },
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: Radii.pill,
+    alignItems: 'center',
+  },
+  segmentBtnActive: {
+    backgroundColor: 'rgba(208, 164, 89, 0.14)',
+    borderWidth: 1,
+    borderColor: Colors.gold400,
+  },
+  segmentText: {
+    color: Colors.ivory80,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  segmentTextActive: {
+    color: Colors.gold300,
+  },
+  dateRange: {
+    color: Colors.ivory60,
+    fontSize: 12,
+    marginBottom: 2,
+  },
+  cardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  cardEyebrow: {
+    color: Colors.ivory60,
+    fontSize: 11.5,
+    fontWeight: '700',
+    letterSpacing: 1.5,
+  },
+  detailLink: {
+    color: Colors.ivory,
+    fontWeight: '700',
+    fontSize: 13.5,
+  },
+  bigStatRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    marginTop: 14,
+  },
+  bigGoldNum: {
+    color: Colors.gold300,
+    fontSize: 38,
+    fontWeight: '800',
+  },
+  bigDenom: {
+    color: Colors.ivory60,
+    fontSize: 16,
+    fontWeight: '600',
+    marginRight: 12,
+  },
+  stablePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(76, 141, 255, 0.14)',
-    borderWidth: 1,
-    borderColor: Colors.azure,
-    borderRadius: Radii.md,
-    padding: 12,
-  },
-  helpTitle: { color: Colors.ivory, fontSize: 14, fontWeight: '700' },
-  helpBody: { color: Colors.ivory80, fontSize: 12, marginTop: 2 },
-  filterRow: { flexDirection: 'row', gap: 8 },
-  filterPill: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    backgroundColor: Colors.navy900,
-    alignItems: 'center',
-  },
-  filterPillActive: { backgroundColor: Colors.gold300, borderColor: Colors.brandGold },
-  filterText: { color: Colors.ivory80, fontSize: 12, fontWeight: '700' },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  statusPill: {
-    backgroundColor: Colors.navy900,
+    backgroundColor: 'rgba(24, 52, 94, 0.85)',
     borderRadius: Radii.pill,
     paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
+    paddingVertical: 5,
+    alignSelf: 'center',
   },
-  statusPillText: { color: Colors.ivory80, fontSize: 11, fontWeight: '600' },
-  bigCount: { color: Colors.brandGold, fontSize: 28, fontWeight: '800' },
-  linkText: { color: Colors.gold300, fontSize: 13, fontWeight: '700' },
-  chartPlaceholder: {
-    backgroundColor: Colors.navy900,
-    borderRadius: Radii.md,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    gap: 8,
+  stableText: {
+    color: Colors.ivory80,
+    fontSize: 12,
+    fontWeight: '700',
   },
-  chartLabel: { color: Colors.ivory60, fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
-  barTrack: { height: 10, borderRadius: 5, backgroundColor: Colors.navy800, overflow: 'hidden' },
-  barFill: { height: '100%', backgroundColor: Colors.brandGold, borderRadius: 5 },
-  sectionTitle: { color: Colors.ivory, fontSize: 17, fontWeight: '700' },
-  subCard: {
-    backgroundColor: Colors.navy900,
-    borderRadius: Radii.md,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    gap: 6,
+  maxLabel: {
+    color: Colors.ivory60,
+    fontSize: 12,
   },
-  activityBig: { color: Colors.ivory, fontSize: 24, fontWeight: '800' },
-  bodyText: { color: Colors.ivory60, fontSize: 13, lineHeight: 19 },
-  sealsRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  sealBox: {
-    flex: 1,
-    backgroundColor: Colors.navy800,
-    borderRadius: Radii.sm,
-    padding: 10,
+  emptyChartBox: {
     alignItems: 'center',
+    paddingVertical: 28,
+    paddingHorizontal: 12,
+    gap: 14,
   },
-  sealVal: { color: Colors.brandGold, fontSize: 20, fontWeight: '800' },
-  sealLbl: { color: Colors.ivory60, fontSize: 10, fontWeight: '700', marginTop: 2 },
-  ruleText: { color: Colors.ivory60, fontSize: 12, fontStyle: 'italic', marginTop: 4 },
-  dualRow: { flexDirection: 'row', gap: 10 },
+  chartCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(10, 36, 78, 0.85)',
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyChartText: {
+    color: Colors.ivory60,
+    fontSize: 13.5,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  detailItem: {
+    color: Colors.ivory,
+    fontSize: 14,
+    lineHeight: 22,
+  },
 });

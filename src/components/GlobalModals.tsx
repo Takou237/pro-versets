@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Colors, Radii } from '../theme/tokens';
+import { GoldButton, Panel, SheetModal } from './UI';
 import { useApp } from '../store/AppContext';
-import { HABIT_QUESTIONS } from '../data/verses';
-import { Colors, Radii, Spacing } from '../theme/tokens';
-import { AppModal, GoldButton, OutlineButton } from './UI';
 
 export const ProfileModal: React.FC<{
   visible: boolean;
@@ -12,279 +11,276 @@ export const ProfileModal: React.FC<{
   onOpenAuth: () => void;
   onOpenSettings: () => void;
 }> = ({ visible, onClose, onOpenAuth, onOpenSettings }) => {
-  const { state, currentTribe, setDisplayName } = useApp();
-  const [nameInput, setNameInput] = useState(state.displayName);
+  const { state, setDisplayName } = useApp();
+  const [name, setName] = useState(state.displayName);
 
-  const initials = state.displayName
-    .split(' ')
-    .map((p) => p[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2) || 'I';
+  const level = Math.floor(state.masteredIds.length / 10) + 1;
+  const initial = (state.displayName || 'I')[0].toUpperCase();
 
-  const handleSaveName = () => {
-    setDisplayName(nameInput);
+  const handleClose = () => {
+    if (name.trim()) setDisplayName(name.trim());
+    onClose();
   };
 
   return (
-    <AppModal visible={visible} onClose={onClose} title="Profil" subtitle="Profil de jeu">
-      <View style={styles.profileHead}>
-        <View style={styles.avatarLg}>
-          <Text style={styles.avatarLgText}>{initials}</Text>
+    <SheetModal
+      visible={visible}
+      title="Profil"
+      subtitle="Profil de jeu"
+      onClose={handleClose}
+      footer={<GoldButton title="Fermer" onPress={handleClose} />}
+    >
+      <View style={styles.identityRow}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarTxt}>{initial}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.profileName}>{state.displayName}</Text>
-          <Text style={styles.profileMeta}>
-            Niveau {currentTribe.level} · {state.evaluationsCount} évaluations · membre depuis{' '}
-            {state.memberSince}
+          <Text style={styles.name}>{state.displayName}</Text>
+          <Text style={styles.meta}>
+            Niveau {level} · {state.evaluationsCount} évaluations · membre depuis {state.memberSince}
           </Text>
         </View>
       </View>
 
-      <Text style={styles.label}>NOM AFFICHÉ</Text>
-      <View style={styles.inputRow}>
-        <TextInput
-          value={nameInput}
-          onChangeText={setNameInput}
-          onBlur={handleSaveName}
-          placeholder="Invité"
-          placeholderTextColor={Colors.ivory40}
-          style={styles.input}
-        />
-        <TouchableOpacity style={styles.saveChip} onPress={handleSaveName}>
-          <Text style={styles.saveChipText}>OK</Text>
-        </TouchableOpacity>
-      </View>
+      <Text style={styles.eyebrow}>NOM AFFICHÉ</Text>
+      <TextInput
+        style={styles.input}
+        value={name}
+        onChangeText={(t) => {
+          setName(t);
+          if (t.trim()) setDisplayName(t.trim());
+        }}
+        placeholder="Votre nom"
+        placeholderTextColor={Colors.ivory40}
+      />
 
-      <Text style={styles.label}>REPÈRES</Text>
-      <View style={styles.statsRow}>
-        <View style={styles.statBox}>
-          <Text style={styles.statValue}>{state.masteredIds.length}</Text>
-          <Text style={styles.statCaption}>PASSAGES MAÎTRISÉS</Text>
+      <Text style={styles.eyebrow}>REPÈRES</Text>
+      <View style={styles.kpiRow}>
+        <View style={styles.kpiCard}>
+          <Text style={styles.kpiNum}>{state.masteredIds.length}</Text>
+          <Text style={styles.kpiLbl}>PASSAGES MAÎTRISÉS</Text>
         </View>
-        <View style={styles.statBox}>
-          <Text style={styles.statValue}>{state.engagements.length}</Text>
-          <Text style={styles.statCaption}>ENGAGEMENTS</Text>
+        <View style={styles.kpiCard}>
+          <Text style={styles.kpiNum}>{state.engagements.length}</Text>
+          <Text style={styles.kpiLbl}>ENGAGEMENTS</Text>
         </View>
       </View>
 
-      <Text style={styles.label}>PRÉFÉRENCES</Text>
-      <View style={{ gap: 10 }}>
-        <GoldButton
-          title="Créer un compte ou se connecter"
-          icon="person-add-outline"
-          onPress={() => {
-            onClose();
-            onOpenAuth();
-          }}
-        />
-        <OutlineButton
-          title="Paramètres, accessibilité et données"
-          icon="settings-outline"
-          onPress={() => {
-            onClose();
-            onOpenSettings();
-          }}
-        />
-      </View>
-    </AppModal>
+      <Text style={styles.eyebrow}>PRÉFÉRENCES</Text>
+      <TouchableOpacity
+        style={styles.prefBtn}
+        onPress={() => {
+          handleClose();
+          onOpenAuth();
+        }}
+      >
+        <Ionicons name="person-outline" size={18} color={Colors.gold300} style={{ marginRight: 10 }} />
+        <Text style={styles.prefTxt}>Créer un compte ou se connecter</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.prefBtn}
+        onPress={() => {
+          handleClose();
+          onOpenSettings();
+        }}
+      >
+        <Ionicons name="settings-outline" size={18} color={Colors.gold300} style={{ marginRight: 10 }} />
+        <Text style={styles.prefTxt}>Paramètres, accessibilité et données</Text>
+        <Ionicons name="chevron-forward" size={18} color={Colors.gold300} />
+      </TouchableOpacity>
+
+      <Text style={styles.footnote}>
+        Le profil s’ouvre en modale : aucun cinquième onglet n’est ajouté à la navigation.
+      </Text>
+    </SheetModal>
   );
 };
 
-export const NotificationsModal: React.FC<{ visible: boolean; onClose: () => void }> = ({
-  visible,
-  onClose,
-}) => (
-  <AppModal visible={visible} onClose={onClose} title="Notifications">
-    <View style={styles.emptyBox}>
-      <Ionicons name="notifications-off-outline" size={38} color={Colors.gold300} />
-      <Text style={styles.emptyTitle}>Aucune alerte</Text>
-      <Text style={styles.emptyText}>
-        Rien à signaler. Le badge n’apparaît que pour un événement réel.
-      </Text>
-    </View>
-  </AppModal>
-);
-
-export const HabitCheckModal: React.FC<{ visible: boolean; onClose: () => void }> = ({
-  visible,
-  onClose,
-}) => {
-  const { state, setHabitAnswer } = useApp();
-  const [step, setStep] = useState(0);
-  const choices = ['Souvent', 'Parfois', 'Rarement', 'Jamais'];
-  const currentAnswer = state.habitAnswers[step];
+export const NotificationsModal: React.FC<{
+  visible: boolean;
+  onClose: () => void;
+}> = ({ visible, onClose }) => {
+  const { state } = useApp();
 
   return (
-    <AppModal
+    <SheetModal
       visible={visible}
+      title="Notifications"
+      subtitle={state.masteredIds.length > 0 ? 'Activité récente' : 'Aucune alerte'}
       onClose={onClose}
-      title="Fais le point"
-      subtitle={`Six questions, sans score · Question ${step + 1} / ${HABIT_QUESTIONS.length}`}
+      footer={<GoldButton title="Fermer" onPress={onClose} />}
     >
-      <Text style={styles.habitQuestion}>{HABIT_QUESTIONS[step]}</Text>
-      <View style={{ gap: 8, marginBottom: Spacing.md }}>
-        {choices.map((c) => {
-          const selected = currentAnswer === c;
-          return (
-            <TouchableOpacity
-              key={c}
-              style={[styles.choiceBtn, selected && styles.choiceBtnActive]}
-              onPress={() => setHabitAnswer(step, c)}
-            >
-              <Text style={[styles.choiceText, selected && { color: Colors.gold200 }]}>{c}</Text>
-              {selected && <Ionicons name="checkmark-circle" size={18} color={Colors.brandGold} />}
-            </TouchableOpacity>
-          );
-        })}
+      {state.masteredIds.length === 0 ? (
+        <View style={styles.emptyBox}>
+          <View style={styles.bellCircle}>
+            <Ionicons name="notifications-outline" size={26} color={Colors.gold300} />
+          </View>
+          <Text style={styles.emptyTitle}>Rien à signaler</Text>
+          <Text style={styles.emptySub}>
+            Le badge n’apparaît que pour un événement réel.
+          </Text>
+        </View>
+      ) : (
+        <Panel style={{ gap: 8 }}>
+          <Text style={styles.name}>Progression enregistrée</Text>
+          <Text style={styles.meta}>
+            Vous avez ancré {state.masteredIds.length} passage(s) et cumulé {state.stars} ⭐.
+          </Text>
+        </Panel>
+      )}
+    </SheetModal>
+  );
+};
+
+const HABIT_QUESTIONS = [
+  'Combien de fois par semaine lisez-vous la Bible ?',
+  'Mémorisez-vous plutôt le matin, le midi ou le soir ?',
+  'Préférez-vous écouter le passage ou le lire silencieusement ?',
+  'Avez-vous un objectif de passages par mois ?',
+  'Souhaitez-vous activer un rappel quotidien ?',
+  'Aimez-vous réviser en mode défi chronométré ?',
+];
+
+const HABIT_CHOICES = [
+  ['1 à 2 fois', '3 à 5 fois', 'Tous les jours'],
+  ['Le matin', 'Le midi', 'Le soir'],
+  ['Écouter', 'Lire', 'Les deux'],
+  ['5 passages', '10 passages', '20+ passages'],
+  ['Oui', 'Plus tard', 'Non merci'],
+  ['Oui avec chrono', 'Sans chrono', 'Alterner'],
+];
+
+export const HabitCheckModal: React.FC<{
+  visible: boolean;
+  onClose: () => void;
+}> = ({ visible, onClose }) => {
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<string[]>([]);
+
+  const handlePick = (choice: string) => {
+    const next = [...answers];
+    next[step] = choice;
+    setAnswers(next);
+    if (step < HABIT_QUESTIONS.length - 1) {
+      setStep(step + 1);
+    } else {
+      setStep(0);
+      setAnswers([]);
+      onClose();
+    }
+  };
+
+  return (
+    <SheetModal
+      visible={visible}
+      title="Fais le point"
+      subtitle={`Question ${step + 1} sur ${HABIT_QUESTIONS.length}`}
+      onClose={onClose}
+    >
+      <Text style={styles.habitQ}>{HABIT_QUESTIONS[step]}</Text>
+      <View style={{ gap: 10, marginTop: 14 }}>
+        {HABIT_CHOICES[step].map((c) => (
+          <TouchableOpacity key={c} style={styles.habitOpt} onPress={() => handlePick(c)}>
+            <Text style={styles.prefTxt}>{c}</Text>
+            <Ionicons name="chevron-forward" size={18} color={Colors.gold300} />
+          </TouchableOpacity>
+        ))}
       </View>
-      <View style={styles.habitFooter}>
-        <OutlineButton
-          title="Précédent"
-          onPress={() => setStep((s) => Math.max(0, s - 1))}
-          style={{ flex: 1 }}
-        />
-        {step < HABIT_QUESTIONS.length - 1 ? (
-          <GoldButton title="Suivant" onPress={() => setStep((s) => s + 1)} style={{ flex: 1 }} />
-        ) : (
-          <GoldButton title="Terminer" onPress={onClose} style={{ flex: 1 }} />
-        )}
-      </View>
-    </AppModal>
+    </SheetModal>
   );
 };
 
 const styles = StyleSheet.create({
-  profileHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: Spacing.md,
-  },
-  avatarLg: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: Colors.navy700,
+  identityRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 18, gap: 12 },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(13, 52, 102, 0.9)',
     borderWidth: 1.5,
-    borderColor: Colors.gold300,
+    borderColor: Colors.gold400,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarLgText: {
-    color: Colors.gold200,
-    fontWeight: '700',
-    fontSize: 18,
-  },
-  profileName: {
-    color: Colors.ivory,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  profileMeta: {
+  avatarTxt: { color: Colors.gold200, fontWeight: '800', fontSize: 18 },
+  name: { color: Colors.ivory, fontSize: 16.5, fontWeight: '800' },
+  meta: { color: Colors.ivory60, fontSize: 12.5, marginTop: 2, lineHeight: 18 },
+  eyebrow: {
     color: Colors.ivory60,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  label: {
-    color: Colors.ivory60,
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 1.4,
     marginTop: 12,
     marginBottom: 8,
   },
-  inputRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
   input: {
-    flex: 1,
-    backgroundColor: Colors.navy900,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    borderRadius: Radii.sm,
+    backgroundColor: 'rgba(4, 16, 42, 0.92)',
+    borderRadius: 12,
+    borderWidth: 1.2,
+    borderColor: '#4c8dff',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     color: Colors.ivory,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
     fontSize: 15,
   },
-  saveChip: {
-    backgroundColor: Colors.gold,
-    borderRadius: Radii.sm,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-  },
-  saveChipText: {
-    color: Colors.goldInk,
-    fontWeight: '700',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  statBox: {
+  kpiRow: { flexDirection: 'row', gap: 10 },
+  kpiCard: {
     flex: 1,
-    backgroundColor: Colors.navy900,
-    borderRadius: Radii.md,
-    padding: 12,
+    backgroundColor: 'rgba(8, 28, 64, 0.9)',
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.cardBorder,
+    padding: 12,
   },
-  statValue: {
-    color: Colors.brandGold,
-    fontSize: 22,
-    fontWeight: '700',
+  kpiNum: { color: Colors.ivory, fontSize: 20, fontWeight: '800' },
+  kpiLbl: { color: Colors.ivory60, fontSize: 10.5, fontWeight: '700', marginTop: 4 },
+  prefBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(8, 30, 68, 0.85)',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    marginBottom: 8,
   },
-  statCaption: {
+  prefTxt: { flex: 1, color: Colors.ivory, fontSize: 14, fontWeight: '600' },
+  footnote: {
     color: Colors.ivory60,
-    fontSize: 10,
-    fontWeight: '700',
-    marginTop: 2,
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginTop: 10,
   },
   emptyBox: {
     alignItems: 'center',
-    paddingVertical: Spacing.lg,
-    gap: 8,
+    paddingVertical: 30,
+    gap: 10,
   },
-  emptyTitle: {
-    color: Colors.ivory,
-    fontSize: 16,
-    fontWeight: '700',
+  bellCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(10, 36, 78, 0.9)',
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
   },
-  emptyText: {
-    color: Colors.ivory60,
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  habitQuestion: {
-    color: Colors.ivory,
-    fontSize: 16,
-    fontWeight: '600',
-    lineHeight: 23,
-    marginBottom: 14,
-  },
-  choiceBtn: {
+  emptyTitle: { color: Colors.ivory, fontSize: 17, fontWeight: '800' },
+  emptySub: { color: Colors.ivory60, fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  habitQ: { color: Colors.ivory, fontSize: 17, fontWeight: '700', lineHeight: 24 },
+  habitOpt: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 13,
+    backgroundColor: 'rgba(8, 30, 68, 0.85)',
     borderRadius: Radii.md,
-    backgroundColor: Colors.navy900,
     borderWidth: 1,
     borderColor: Colors.cardBorder,
-  },
-  choiceBtnActive: {
-    borderColor: Colors.brandGold,
-    backgroundColor: 'rgba(208, 164, 89, 0.14)',
-  },
-  choiceText: {
-    color: Colors.ivory,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  habitFooter: {
-    flexDirection: 'row',
-    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
 });

@@ -1,195 +1,263 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { Difficulty, GameFormat, GameType, StudioTheme, useApp } from '../store/AppContext';
-import { Colors, Radii, Spacing } from '../theme/tokens';
-import { CobaltCard, OutlineButton } from '../components/UI';
+import { Colors, Fonts, Spacing } from '../theme/tokens';
+import { ActionRow, CircleIconButton, Panel, Pill } from '../components/UI';
+import { useApp } from '../store/AppContext';
 
-const PillRow = <T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: T[];
-  value: T;
-  onChange: (val: T) => void;
-}) => (
-  <View style={{ gap: 8 }}>
-    <Text style={styles.label}>{label}</Text>
-    <View style={styles.chipWrap}>
-      {options.map((opt) => {
-        const active = opt === value;
-        return (
-          <TouchableOpacity
-            key={String(opt)}
-            style={[styles.chip, active && styles.chipActive]}
-            onPress={() => onChange(opt)}
-          >
-            <Text style={[styles.chipText, active && { color: Colors.goldInk }]}>
-              {String(opt)}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
-  </View>
-);
+type SectionKey = null | 'game' | 'mic' | 'guide' | 'bible' | 'privacy';
 
-export const SettingsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const SettingsScreen: React.FC<{ onBack: () => void; hideTopBar?: boolean }> = ({
+  onBack,
+  hideTopBar,
+}) => {
   const { state, updateSettings, resetAllData } = useApp();
-  const s = state.settings;
+  const [section, setSection] = useState<SectionKey>(null);
 
-  const handleReset = () => {
-    Alert.alert(
-      'Réinitialiser mes données',
-      'Toutes vos étoiles, maîtrises, chapitres lus et engagements seront effacés.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Réinitialiser',
-          style: 'destructive',
-          onPress: () => resetAllData(),
-        },
-      ]
-    );
-  };
+  if (section) {
+    const titles: Record<Exclude<SectionKey, null>, string> = {
+      game: 'Réglages du jeu',
+      mic: 'Microphone et reconnaissance',
+      guide: 'Aides et guidage',
+      bible: 'Traduction biblique',
+      privacy: 'Données et confidentialité',
+    };
 
-  return (
-    <View style={styles.screen}>
-      <View style={styles.subHeader}>
-        <TouchableOpacity style={styles.backBtn} onPress={onBack}>
-          <Ionicons name="arrow-back" size={20} color={Colors.ivory} />
-          <Text style={styles.backText}>Retour</Text>
-        </TouchableOpacity>
-        <Text style={styles.subHeaderTitle}>Paramètres</Text>
-        <View style={{ width: 50 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.versionBanner}>v2.44.2 · 700 passages · Louis Segond 1910</Text>
-
-        <CobaltCard style={{ gap: 14 }}>
-          <Text style={styles.sectionTitle}>Réglages du jeu</Text>
-
-          <PillRow<GameType>
-            label="TYPE DE JEU"
-            options={['Mots & référence', 'Dictée vocale']}
-            value={s.gameType}
-            onChange={(gameType) => updateSettings({ gameType })}
-          />
-          <PillRow<Difficulty>
-            label="DIFFICULTÉ"
-            options={['Facile', 'Moyen', 'Maîtrise', 'Pro']}
-            value={s.difficulty}
-            onChange={(difficulty) => updateSettings({ difficulty })}
-          />
-          <PillRow<GameFormat>
-            label="FORMAT"
-            options={['Classique', 'Contre-la-montre']}
-            value={s.format}
-            onChange={(format) => updateSettings({ format })}
-          />
-          <PillRow<5 | 8 | 10>
-            label="LONGUEUR EN SOLO (QUESTIONS)"
-            options={[5, 8, 10]}
-            value={s.soloLength}
-            onChange={(soloLength) => updateSettings({ soloLength })}
-          />
-          <PillRow<1 | 2 | 3>
-            label="MANCHES À DEUX JOUEURS"
-            options={[1, 2, 3]}
-            value={s.twoPlayerRounds}
-            onChange={(twoPlayerRounds) => updateSettings({ twoPlayerRounds })}
-          />
-          <PillRow<StudioTheme>
-            label="STUDIO DU JEU"
-            options={['Studio actuel', 'Grande Salle', 'Bibliothèque']}
-            value={s.studio}
-            onChange={(studio) => updateSettings({ studio })}
-          />
-        </CobaltCard>
-
-        <CobaltCard style={{ gap: 12 }}>
-          <Text style={styles.sectionTitle}>Ambiance du studio</Text>
-          {[
-            { key: 'sounds', label: 'Sons du jeu' },
-            { key: 'reducedMotion', label: 'Animations réduites' },
-            { key: 'jingles', label: 'Jingles musicaux' },
-            { key: 'voiceCommentator', label: 'Commentateur vocal' },
-            { key: 'autoReadCorrection', label: 'Lire automatiquement la correction' },
-            { key: 'readQuestionsAloud', label: 'Lire les questions à voix haute' },
-            { key: 'onScreenHints', label: 'Aides à l’écran' },
-          ].map((item) => {
-            const val = s[item.key as keyof typeof s] as boolean;
-            return (
-              <View key={item.key} style={styles.switchRow}>
-                <Text style={styles.switchLabel}>{item.label}</Text>
+    return (
+      <View style={styles.root}>
+        <View style={styles.subHeader}>
+          <CircleIconButton icon="arrow-back" onPress={() => setSection(null)} size={38} />
+          <Text style={styles.subTitle}>{titles[section]}</Text>
+        </View>
+        <ScrollView contentContainerStyle={styles.content}>
+          {section === 'game' ? (
+            <Panel style={{ gap: 14 }}>
+              <View style={styles.switchRow}>
+                <Text style={styles.label}>Mode contre-la-montre</Text>
                 <Switch
-                  value={val}
-                  onValueChange={(v) => updateSettings({ [item.key]: v })}
-                  trackColor={{ false: Colors.navy900, true: Colors.gold }}
-                  thumbColor={Colors.ivory}
+                  value={state.settings.format === 'Contre-la-montre'}
+                  onValueChange={(v) => updateSettings({ format: v ? 'Contre-la-montre' : 'Classique' })}
+                  trackColor={{ false: '#1e355c', true: Colors.gold }}
                 />
               </View>
-            );
-          })}
-        </CobaltCard>
+              <View style={styles.switchRow}>
+                <Text style={styles.label}>Effets sonores</Text>
+                <Switch
+                  value={state.settings.sounds}
+                  onValueChange={(v) => updateSettings({ sounds: v })}
+                  trackColor={{ false: '#1e355c', true: Colors.gold }}
+                />
+              </View>
+              <View style={styles.switchRow}>
+                <Text style={styles.label}>Jingles</Text>
+                <Switch
+                  value={state.settings.jingles}
+                  onValueChange={(v) => updateSettings({ jingles: v })}
+                  trackColor={{ false: '#1e355c', true: Colors.gold }}
+                />
+              </View>
+            </Panel>
+          ) : null}
 
-        <CobaltCard style={{ gap: 10 }}>
-          <Text style={styles.sectionTitle}>Données et confidentialité</Text>
-          <Text style={styles.bodyText}>
-            Stockage local actif sur votre appareil. Aucun envoi serveur, les audios bruts ne sont
-            pas conservés.
-          </Text>
-          <OutlineButton
-            title="Réinitialiser mes données"
-            icon="trash-outline"
-            onPress={handleReset}
+          {section === 'mic' ? (
+            <Panel style={{ gap: 12 }}>
+              <View style={styles.switchRow}>
+                <Text style={styles.label}>Commentateur vocal</Text>
+                <Switch
+                  value={state.settings.voiceCommentator}
+                  onValueChange={(v) => updateSettings({ voiceCommentator: v })}
+                  trackColor={{ false: '#1e355c', true: Colors.gold }}
+                />
+              </View>
+              <View style={styles.switchRow}>
+                <Text style={styles.label}>Lecture auto des questions</Text>
+                <Switch
+                  value={state.settings.readQuestionsAloud}
+                  onValueChange={(v) => updateSettings({ readQuestionsAloud: v })}
+                  trackColor={{ false: '#1e355c', true: Colors.gold }}
+                />
+              </View>
+            </Panel>
+          ) : null}
+
+          {section === 'guide' ? (
+            <Panel style={{ gap: 10 }}>
+              <View style={styles.switchRow}>
+                <Text style={styles.label}>Afficher les indices à l’écran</Text>
+                <Switch
+                  value={state.settings.onScreenHints}
+                  onValueChange={(v) => updateSettings({ onScreenHints: v })}
+                  trackColor={{ false: '#1e355c', true: Colors.gold }}
+                />
+              </View>
+              <Text style={styles.muted}>
+                Astuce : ancrez 10 passages par niveau pour débloquer chaque tribu d’Israël.
+              </Text>
+            </Panel>
+          ) : null}
+
+          {section === 'bible' ? (
+            <Panel style={{ gap: 10 }}>
+              <Text style={styles.label}>Traduction active : Louis Segond 1910</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {(['Facile', 'Moyen', 'Maîtrise', 'Pro'] as const).map((diff) => (
+                  <Pill
+                    key={diff}
+                    label={diff}
+                    active={state.settings.difficulty === diff}
+                    onPress={() => updateSettings({ difficulty: diff })}
+                  />
+                ))}
+              </View>
+            </Panel>
+          ) : null}
+
+          {section === 'privacy' ? (
+            <Panel style={{ gap: 14 }}>
+              <Text style={styles.muted}>
+                Toutes vos données (progression, chapitres lus, engagements) sont sauvegardées localement sur votre appareil.
+              </Text>
+              <TouchableOpacity
+                style={styles.resetBtn}
+                onPress={() =>
+                  Alert.alert(
+                    'Réinitialiser',
+                    'Effacer toute votre progression locale ?',
+                    [
+                      { text: 'Annuler', style: 'cancel' },
+                      { text: 'Effacer', style: 'destructive', onPress: resetAllData },
+                    ]
+                  )
+                }
+              >
+                <Text style={styles.resetText}>Réinitialiser la progression</Text>
+              </TouchableOpacity>
+            </Panel>
+          ) : null}
+        </ScrollView>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.root}>
+      {!hideTopBar ? (
+        <View style={styles.subHeader}>
+          <CircleIconButton icon="arrow-back" onPress={onBack} size={38} />
+          <Text style={styles.subTitle}>Paramètres</Text>
+        </View>
+      ) : null}
+
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text style={styles.versionRight}>v2.44.2</Text>
+        <Text style={styles.title}>Paramètres</Text>
+        <Text style={styles.subtitle}>Choisissez une rubrique pour ouvrir ses réglages.</Text>
+
+        <View style={styles.rows}>
+          <ActionRow title="Réglages du jeu" icon="settings-outline" onPress={() => setSection('game')} />
+          <ActionRow
+            title="Microphone et reconnaissance"
+            icon="mic-outline"
+            onPress={() => setSection('mic')}
           />
-        </CobaltCard>
+          <ActionRow
+            title="Aides et guidage"
+            icon="information-circle-outline"
+            onPress={() => setSection('guide')}
+          />
+          <ActionRow
+            title="Traduction biblique"
+            icon="book-outline"
+            onPress={() => setSection('bible')}
+          />
+          <ActionRow
+            title="Données et confidentialité"
+            icon="lock-closed-outline"
+            onPress={() => setSection('privacy')}
+          />
+        </View>
+
+        <Text style={styles.footer}>
+          PRO VERSETS+ v2.44.2 · 700 passages · Louis Segond 1910
+        </Text>
       </ScrollView>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg },
+  root: { flex: 1 },
   subHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: Spacing.md,
-    paddingVertical: 12,
-    backgroundColor: Colors.navy950,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(120, 189, 243, 0.16)',
+    paddingVertical: 10,
+    gap: 12,
   },
-  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  backText: { color: Colors.ivory, fontSize: 14, fontWeight: '600' },
-  subHeaderTitle: { color: Colors.gold200, fontSize: 16, fontWeight: '700' },
-  content: { padding: Spacing.md, paddingBottom: 36, gap: 12 },
-  versionBanner: { color: Colors.ivory60, fontSize: 12, textAlign: 'center' },
-  sectionTitle: { color: Colors.ivory, fontSize: 17, fontWeight: '700' },
-  label: { color: Colors.ivory60, fontSize: 11, fontWeight: '700', letterSpacing: 1 },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: Radii.pill,
-    backgroundColor: Colors.navy900,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
+  subTitle: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontSize: 21,
+    fontWeight: '700',
   },
-  chipActive: { backgroundColor: Colors.gold300, borderColor: Colors.brandGold },
-  chipText: { color: Colors.ivory80, fontSize: 12, fontWeight: '700' },
+  content: {
+    paddingHorizontal: Spacing.md,
+    paddingBottom: 28,
+  },
+  versionRight: {
+    color: Colors.ivory60,
+    fontSize: 12.5,
+    textAlign: 'right',
+    marginTop: 2,
+  },
+  title: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontSize: 28,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  subtitle: {
+    color: Colors.ivory80,
+    fontSize: 13.5,
+    marginTop: 4,
+    marginBottom: 16,
+  },
+  rows: {
+    gap: 11,
+  },
+  footer: {
+    color: Colors.ivory60,
+    fontSize: 12.5,
+    textAlign: 'center',
+    marginTop: 20,
+  },
   switchRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 4,
+    justifyContent: 'space-between',
   },
-  switchLabel: { color: Colors.ivory, fontSize: 14, flex: 1, paddingRight: 10 },
-  bodyText: { color: Colors.ivory60, fontSize: 13, lineHeight: 19 },
+  label: {
+    color: Colors.ivory,
+    fontSize: 15,
+    fontWeight: '600',
+    flex: 1,
+  },
+  muted: {
+    color: Colors.ivory60,
+    fontSize: 13.5,
+    lineHeight: 20,
+  },
+  resetBtn: {
+    backgroundColor: 'rgba(209, 91, 91, 0.16)',
+    borderWidth: 1,
+    borderColor: Colors.danger,
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  resetText: {
+    color: '#ff9494',
+    fontWeight: '700',
+    fontSize: 14.5,
+  },
 });

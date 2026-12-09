@@ -1,12 +1,22 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Alert,
+  ImageBackground,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { useApp } from '../store/AppContext';
-import { Colors, Radii, Spacing } from '../theme/tokens';
-import { AppModal, CobaltCard, GoldButton, OutlineButton } from '../components/UI';
+import { Colors, Fonts, Radii, Spacing } from '../theme/tokens';
+import { GoldButton, Panel, SheetModal } from '../components/UI';
+
+const horizonImg = require('../../assets/images/horizon.webp');
 
 interface DefiScreenProps {
-  onOpenStudio: (challengers?: string[]) => void;
+  onOpenStudio: (challengers?: number) => void;
   onOpenKids: () => void;
   onOpenSettings: () => void;
   onOpenAuth: () => void;
@@ -17,184 +27,297 @@ export const DefiScreen: React.FC<DefiScreenProps> = ({
   onOpenStudio,
   onOpenKids,
   onOpenSettings,
-  onOpenAuth,
   onNavigateParcours,
 }) => {
-  const { state, currentTribe } = useApp();
   const [showFriendsModal, setShowFriendsModal] = useState(false);
-  const [challengerInput, setChallengerInput] = useState('');
-  const [challengers, setChallengers] = useState<string[]>([]);
-
-  const addChallenger = () => {
-    const name = challengerInput.trim();
-    if (!name || challengers.length >= 4) return;
-    setChallengers((prev) => [...prev, name]);
-    setChallengerInput('');
-  };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View style={styles.rowBetween}>
-        <Text style={styles.h1}>Défi</Text>
-        <TouchableOpacity style={styles.settingsChip} onPress={onOpenSettings}>
-          <Ionicons name="options-outline" size={16} color={Colors.gold200} />
-          <Text style={styles.settingsChipText}>Réglages du jeu</Text>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      {/* Carte En-tête Défi */}
+      <Panel style={styles.headerCard}>
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Ionicons name="trophy-outline" size={22} color={Colors.brandGold} style={{ marginRight: 10 }} />
+            <Text style={styles.headerTitle}>Défi</Text>
+          </View>
+          <Text style={styles.headerSub}>Prêt à relever le défi ?</Text>
+        </View>
+        <TouchableOpacity onPress={onOpenSettings} style={styles.gearBtn} activeOpacity={0.8}>
+          <Ionicons name="settings-outline" size={20} color={Colors.gold300} />
         </TouchableOpacity>
-      </View>
+      </Panel>
 
-      {/* Entrer dans l'arène */}
-      <CobaltCard style={{ gap: 10 }}>
-        <Text style={styles.eyebrow}>ENTRER DANS L’ARÈNE</Text>
-        <Text style={styles.sectionTitle}>Joue, défie-toi et mesure ta maîtrise.</Text>
-        <Text style={styles.bodyText}>
-          Mode : {state.settings.gameType} · Difficulté : {state.settings.difficulty} ·{' '}
-          {state.settings.soloLength} questions
-        </Text>
-
-        <View style={{ gap: 10, marginTop: 6 }}>
-          <GoldButton title="Jouer en solo" icon="play" onPress={() => onOpenStudio()} />
-          <OutlineButton
-            title="Entre amis (même appareil)"
-            icon="people-outline"
-            onPress={() => setShowFriendsModal(true)}
-          />
-          <OutlineButton
-            title="À distance (compte requis)"
-            icon="globe-outline"
-            onPress={onOpenAuth}
-          />
-        </View>
-      </CobaltCard>
-
-      {/* Défi Bonus Kids */}
-      <CobaltCard onPress={onOpenKids} style={{ gap: 6 }}>
-        <View style={styles.rowBetween}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow}>POUR LES ENFANTS</Text>
-            <Text style={styles.sectionTitle}>Ouvrir Défi Bonus Kids</Text>
-            <Text style={styles.bodyText}>Une aventure ludique dans la Bible</Text>
-          </View>
-          <Ionicons name="happy-outline" size={28} color={Colors.brandGold} />
-        </View>
-      </CobaltCard>
-
-      {/* Conseil du jour & Parcours */}
-      <CobaltCard style={{ gap: 6 }}>
-        <Text style={styles.sectionTitle}>Conseil du jour</Text>
-        <Text style={styles.bodyText}>
-          {state.reinforceIds.length > 0
-            ? `Vous avez ${state.reinforceIds.length} passage(s) à renforcer. Lancez une partie courte pour les ancrer.`
-            : 'Commencez par une partie solo de 5 questions en mode Facile pour gagner vos premières étoiles.'}
-        </Text>
-      </CobaltCard>
-
-      <CobaltCard onPress={onNavigateParcours}>
-        <View style={styles.rowBetween}>
-          <View>
-            <Text style={styles.sectionTitle}>Parcours des douze tribus</Text>
-            <Text style={styles.bodyText}>
-              {state.stars} étoiles · Tribu de {currentTribe.name}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={Colors.ivory60} />
-        </View>
-      </CobaltCard>
-
-      {/* Modale Défi entre amis */}
-      <AppModal
-        visible={showFriendsModal}
-        onClose={() => setShowFriendsModal(false)}
-        title="Défi entre amis"
-        subtitle={`Multijoueur local · ${challengers.length} / 4 challengers · 2 minimum`}
+      {/* Grande carte Entrer dans l'arène */}
+      <LinearGradient
+        colors={['rgba(14, 52, 102, 0.88)', 'rgba(7, 26, 58, 0.94)', 'rgba(6, 20, 48, 0.98)']}
+        style={styles.arenaCard}
       >
-        <View style={styles.inputRow}>
-          <TextInput
-            value={challengerInput}
-            onChangeText={setChallengerInput}
-            placeholder="Nom du challenger"
-            placeholderTextColor={Colors.ivory40}
-            style={styles.input}
-          />
-          <TouchableOpacity style={styles.addBtn} onPress={addChallenger}>
-            <Text style={styles.addBtnText}>Ajouter</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={{ gap: 8, marginVertical: 12 }}>
-          {challengers.map((c, idx) => (
-            <View key={`${c}-${idx}`} style={styles.challengerRow}>
-              <Text style={styles.challengerName}>
-                {idx + 1}. {c}
-              </Text>
-              <TouchableOpacity
-                onPress={() => setChallengers((prev) => prev.filter((_, i) => i !== idx))}
-              >
-                <Ionicons name="trash-outline" size={18} color={Colors.danger} />
-              </TouchableOpacity>
-            </View>
-          ))}
-        </View>
+        <Ionicons name="ribbon-outline" size={32} color={Colors.gold300} style={{ marginBottom: 10 }} />
+        <Text style={styles.arenaTitle}>Entrer dans l’arène</Text>
+        <Text style={styles.arenaSub}>Joue, défie-toi et mesure ta maîtrise.</Text>
 
         <GoldButton
-          title="Lancer le défi"
-          disabled={challengers.length < 2}
-          onPress={() => {
-            setShowFriendsModal(false);
-            onOpenStudio(challengers);
-          }}
+          title="Jouer en solo"
+          icon="play-outline"
+          onPress={() => onOpenStudio(1)}
+          style={{ width: '82%', marginVertical: 18 }}
         />
-      </AppModal>
+
+        <View style={styles.arenaBottomBar}>
+          <TouchableOpacity
+            onPress={() => setShowFriendsModal(true)}
+            activeOpacity={0.82}
+            style={styles.arenaHalfBtn}
+          >
+            <Ionicons name="people-outline" size={18} color={Colors.gold300} style={{ marginRight: 8 }} />
+            <Text style={styles.arenaHalfText}>Entre amis</Text>
+          </TouchableOpacity>
+          <View style={styles.arenaDivider} />
+          <TouchableOpacity
+            onPress={() =>
+              Alert.alert(
+                'Défi à distance',
+                'Connectez-vous ou partagez un code de salon pour affronter un ami à distance.'
+              )
+            }
+            activeOpacity={0.82}
+            style={styles.arenaHalfBtn}
+          >
+            <Ionicons name="git-branch-outline" size={18} color={Colors.gold300} style={{ marginRight: 8 }} />
+            <Text style={styles.arenaHalfText}>À distance</Text>
+          </TouchableOpacity>
+        </View>
+      </LinearGradient>
+
+      {/* Carte Défi Bonus Kids */}
+      <TouchableOpacity onPress={onOpenKids} activeOpacity={0.88} style={styles.kidsWrap}>
+        <ImageBackground source={horizonImg} style={styles.kidsBg} imageStyle={{ opacity: 0.25 }}>
+          <LinearGradient
+            colors={['rgba(10, 48, 92, 0.92)', 'rgba(42, 46, 118, 0.85)', 'rgba(18, 72, 108, 0.92)']}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={styles.kidsInner}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={styles.kidsEyebrow}>Pour les enfants</Text>
+              <Text style={styles.kidsTitle}>Défi Bonus Kids</Text>
+              <Text style={styles.kidsSub}>Parcours et défis entre enfants</Text>
+              <View style={styles.kidsLinkRow}>
+                <Text style={styles.kidsLink}>Découvrir</Text>
+                <Ionicons name="arrow-forward" size={15} color={Colors.gold300} style={{ marginLeft: 6 }} />
+              </View>
+            </View>
+            <View style={styles.kidsBookBadge}>
+              <Ionicons name="book" size={44} color="#fff1c4" />
+            </View>
+          </LinearGradient>
+        </ImageBackground>
+      </TouchableOpacity>
+
+      {/* Liens bas */}
+      <TouchableOpacity onPress={() => onOpenStudio(1)} activeOpacity={0.82} style={styles.footerRow}>
+        <Ionicons name="sunny-outline" size={20} color={Colors.ivory80} style={{ marginRight: 14 }} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.footerTitle}>Conseil du jour</Text>
+          <Text style={styles.footerSub}>Une suggestion liée à vos passages à renforcer</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={Colors.ivory60} />
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={onNavigateParcours} activeOpacity={0.82} style={styles.footerRow}>
+        <Ionicons name="ribbon-outline" size={20} color={Colors.ivory80} style={{ marginRight: 14 }} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.footerTitle}>Parcours des douze tribus</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={Colors.ivory60} />
+      </TouchableOpacity>
+
+      {/* Modale Entre amis */}
+      <SheetModal
+        visible={showFriendsModal}
+        title="Défi Entre amis"
+        subtitle="Passer-et-jouer sur le même appareil"
+        onClose={() => setShowFriendsModal(false)}
+      >
+        <View style={{ gap: 10 }}>
+          {[2, 3, 4].map((n) => (
+            <TouchableOpacity
+              key={n}
+              style={styles.friendOption}
+              onPress={() => {
+                setShowFriendsModal(false);
+                onOpenStudio(n);
+              }}
+            >
+              <Text style={styles.friendText}>{n} Challengers en local</Text>
+              <Ionicons name="chevron-forward" size={18} color={Colors.gold300} />
+            </TouchableOpacity>
+          ))}
+        </View>
+      </SheetModal>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg },
-  content: { padding: Spacing.md, paddingBottom: 32, gap: 12 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  h1: { color: Colors.ivory, fontSize: 32, fontWeight: '700' },
-  settingsChip: {
+  scroll: { flex: 1 },
+  content: {
+    paddingHorizontal: Spacing.md,
+    paddingTop: 6,
+    paddingBottom: 26,
+    gap: 12,
+  },
+  headerCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: Colors.navy800,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    borderRadius: Radii.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 14,
   },
-  settingsChipText: { color: Colors.gold200, fontSize: 12, fontWeight: '600' },
-  eyebrow: { color: Colors.gold300, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  sectionTitle: { color: Colors.ivory, fontSize: 17, fontWeight: '700' },
-  bodyText: { color: Colors.ivory60, fontSize: 13, lineHeight: 19 },
-  inputRow: { flexDirection: 'row', gap: 8 },
-  input: {
-    flex: 1,
-    backgroundColor: Colors.navy900,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    borderRadius: Radii.sm,
+  headerTitle: {
     color: Colors.ivory,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    fontFamily: Fonts.serif,
+    fontStyle: 'italic',
+    fontSize: 25,
+    fontWeight: '700',
   },
-  addBtn: {
-    backgroundColor: Colors.gold,
-    borderRadius: Radii.sm,
-    paddingHorizontal: 14,
+  headerSub: {
+    color: Colors.ivory80,
+    fontSize: 13.5,
+    marginTop: 4,
+  },
+  gearBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: 'rgba(10, 38, 82, 0.9)',
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  addBtnText: { color: Colors.goldInk, fontWeight: '700' },
-  challengerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: Colors.navy900,
-    padding: 10,
-    borderRadius: Radii.sm,
+  arenaCard: {
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: Colors.cardBorder,
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 18,
+    alignItems: 'center',
   },
-  challengerName: { color: Colors.ivory, fontWeight: '600' },
+  arenaTitle: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontSize: 24,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  arenaSub: {
+    color: Colors.ivory80,
+    fontSize: 14,
+    marginTop: 6,
+    textAlign: 'center',
+  },
+  arenaBottomBar: {
+    flexDirection: 'row',
+    width: '100%',
+    borderRadius: Radii.pill,
+    backgroundColor: 'rgba(10, 34, 74, 0.85)',
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    overflow: 'hidden',
+  },
+  arenaHalfBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+  },
+  arenaHalfText: {
+    color: Colors.ivory,
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  arenaDivider: {
+    width: 1,
+    backgroundColor: 'rgba(120, 189, 243, 0.25)',
+  },
+  kidsWrap: {
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(125, 224, 255, 0.45)',
+    overflow: 'hidden',
+  },
+  kidsBg: { width: '100%' },
+  kidsInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 18,
+  },
+  kidsEyebrow: {
+    color: '#69dcff',
+    fontSize: 12.5,
+    fontWeight: '800',
+    marginBottom: 4,
+  },
+  kidsTitle: {
+    color: Colors.ivory,
+    fontSize: 22,
+    fontWeight: '900',
+  },
+  kidsSub: {
+    color: Colors.ivory80,
+    fontSize: 13,
+    marginTop: 4,
+  },
+  kidsLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  kidsLink: {
+    color: Colors.gold300,
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  kidsBookBadge: {
+    width: 74,
+    height: 74,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 10,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+  },
+  footerTitle: {
+    color: Colors.ivory,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  footerSub: {
+    color: Colors.ivory60,
+    fontSize: 12.5,
+    marginTop: 2,
+  },
+  friendOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(8, 30, 68, 0.9)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  friendText: {
+    color: Colors.ivory,
+    fontSize: 15,
+    fontWeight: '700',
+  },
 });

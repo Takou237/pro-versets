@@ -1,13 +1,25 @@
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React from 'react';
+import {
+  Alert,
+  ImageBackground,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { Colors, Fonts, Gradients, Radii, Spacing } from '../theme/tokens';
+import { ActionRow, GoldButton, Panel } from '../components/UI';
 import { useApp } from '../store/AppContext';
 import { VERSES_CORPUS } from '../data/verses';
-import { Colors, Radii, Spacing } from '../theme/tokens';
-import { AppModal, CobaltCard, GoldButton, OutlineButton } from '../components/UI';
+
+const horizonImg = require('../../assets/images/horizon.webp');
 
 interface FocusScreenProps {
-  onNavigateTab: (tab: 'Focus' | 'Avancer' | 'Parcours' | 'Défi' | 'Progression') => void;
+  onNavigateTab: (tab: 'Avancer' | 'Parcours' | 'Défi' | 'Progression') => void;
   onOpenBible: () => void;
   onOpenCollection: () => void;
   onOpenPractice: (verseId?: string) => void;
@@ -22,243 +34,463 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
   onOpenCollection,
   onOpenPractice,
   onOpenNewEngagement,
-  onOpenAuth,
   onOpenHabits,
 }) => {
-  const { state, currentTribe } = useApp();
-  const [showVerseProgressModal, setShowVerseProgressModal] = useState(false);
+  const { state } = useApp();
 
-  const nextVerse =
-    VERSES_CORPUS.find((v) => !state.masteredIds.includes(v.id)) || VERSES_CORPUS[0];
   const masteredCount = state.masteredIds.length;
   const reinforceCount = state.reinforceIds.length;
-  const remainingForNextLevel = Math.max(0, 10 - (masteredCount % 10));
+  const inProgressCount = state.trainingIds.length;
+  const level = Math.floor(masteredCount / 10) + 1;
+  const toNextLevel = 10 - (masteredCount % 10);
+  const levelProgress = (masteredCount % 10) / 10;
+
+  const nextVerse = VERSES_CORPUS.find((v) => !state.masteredIds.includes(v.id)) || VERSES_CORPUS[0];
+
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        message:
+          'Je mémorise la Bible avec PRO VERSETS+ ! Rejoins-moi sur le parcours des douze tribus et les défis bibliques.',
+      });
+    } catch {
+      Alert.alert('Partage', 'Impossible d’ouvrir la feuille de partage.');
+    }
+  };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
       {/* En-tête Bienvenue */}
-      <View style={styles.headerBlock}>
-        <Text style={styles.h1}>Bienvenue</Text>
-        <Text style={styles.metaText}>
-          {state.evaluationsCount} évaluation{state.evaluationsCount > 1 ? 's' : ''} sur 30 jours
-        </Text>
-        <Text style={styles.metaText}>
-          Dernière activité : {state.lastActivity || 'Aucune'}
-        </Text>
+      <Text style={styles.title}>Bienvenue</Text>
+
+      <View style={styles.metaRow}>
+        <View style={styles.metaItem}>
+          <Ionicons name="stats-chart" size={16} color={Colors.ivory80} style={{ marginRight: 7 }} />
+          <Text style={styles.metaText}>
+            <Text style={styles.metaHighlight}>{state.evaluationsCount}</Text> évaluations sur 30 jours
+          </Text>
+        </View>
+        <View style={styles.metaDivider} />
+        <View style={styles.metaItem}>
+          <Ionicons name="calendar-outline" size={16} color={Colors.ivory80} style={{ marginRight: 7 }} />
+          <View>
+            <Text style={styles.metaLabelSmall}>Dernière activité</Text>
+            <Text style={styles.metaHighlight}>{state.lastActivity || 'Aucune'}</Text>
+          </View>
+        </View>
       </View>
 
-      {/* Mon prochain pas */}
-      <CobaltCard style={styles.sectionCard}>
-        <Text style={styles.cardEyebrow}>MON PROCHAIN PAS</Text>
-        <Text style={styles.cardTitle}>
-          {nextVerse.reference} · une citation à découvrir aujourd’hui.
-        </Text>
-        <View style={{ gap: 10, marginTop: 12 }}>
-          <GoldButton
-            title="Découvrir une citation"
-            icon="sparkles-outline"
-            onPress={() => onOpenPractice(nextVerse.id)}
-          />
-          <OutlineButton
-            title="Parcours des douze tribus"
-            icon="map-outline"
-            onPress={() => onNavigateTab('Parcours')}
-          />
-        </View>
-      </CobaltCard>
+      {/* Carte Mon prochain pas */}
+      <View style={styles.heroCardWrap}>
+        <ImageBackground source={horizonImg} style={styles.heroBg} imageStyle={{ opacity: 0.24 }}>
+          <LinearGradient
+            colors={['rgba(12, 54, 108, 0.78)', 'rgba(6, 28, 66, 0.92)']}
+            style={styles.heroInner}
+          >
+            <View style={styles.heroHeader}>
+              <View style={styles.goldCircleIcon}>
+                <Ionicons name="trophy-outline" size={18} color={Colors.gold300} />
+              </View>
+              <Text style={styles.heroTitle}>Mon prochain pas</Text>
+            </View>
+            <Text style={styles.heroDesc}>
+              {masteredCount > 0
+                ? `${nextVerse.reference} · un passage à ancrer aujourd’hui.`
+                : 'Testez ce que vous avez appris en défi noté.'}
+            </Text>
+            <GoldButton
+              title="Jouer"
+              trailingIcon="arrow-forward"
+              onPress={() => onNavigateTab('Défi')}
+            />
+          </LinearGradient>
+        </ImageBackground>
+      </View>
+
+      {/* Parcours des douze tribus */}
+      <ActionRow
+        title="Parcours des douze tribus"
+        icon="ribbon-outline"
+        onPress={() => onNavigateTab('Parcours')}
+      />
 
       {/* Versets ancrés */}
-      <CobaltCard style={styles.sectionCard}>
-        <View style={styles.rowBetween}>
-          <View>
-            <Text style={styles.sectionTitle}>Versets ancrés</Text>
-            <Text style={styles.sectionSubtitle}>Maîtrise des passages et références</Text>
+      <Panel>
+        <View style={styles.cardHeaderRow}>
+          <View style={styles.goldCircleIcon}>
+            <Ionicons name="book-outline" size={18} color={Colors.gold300} />
           </View>
-          <TouchableOpacity onPress={() => setShowVerseProgressModal(true)}>
-            <Text style={styles.linkText}>Voir la progression</Text>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={styles.cardTitleSerif}>Versets ancrés</Text>
+            <Text style={styles.cardSub}>Maîtrise des passages et références</Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => onNavigateTab('Progression')}
+            activeOpacity={0.8}
+            style={styles.roundChevronBtn}
+          >
+            <Ionicons name="chevron-forward" size={18} color={Colors.ivory} />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.grid4}>
-          <View style={styles.metricBox}>
-            <Text style={styles.metricVal}>{masteredCount}</Text>
-            <Text style={styles.metricLbl}>Maîtrisés</Text>
-          </View>
-          <View style={styles.metricBox}>
-            <Text style={styles.metricVal}>{masteredCount}</Text>
-            <Text style={styles.metricLbl}>Nouveaux</Text>
-          </View>
-          <View style={styles.metricBox}>
-            <Text style={styles.metricVal}>{reinforceCount}</Text>
-            <Text style={styles.metricLbl}>À renforcer</Text>
-          </View>
-          <View style={styles.metricBox}>
-            <Text style={styles.metricVal}>{state.trainingIds.length}</Text>
-            <Text style={styles.metricLbl}>Progression</Text>
-          </View>
-        </View>
+        <View style={styles.hr} />
 
-        <View style={styles.levelBanner}>
-          <Ionicons name="shield-checkmark-outline" size={20} color={Colors.brandGold} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.levelTitle}>
-              Niveau {currentTribe.level} · Tribu de {currentTribe.name}
-            </Text>
-            <Text style={styles.levelSub}>
-              {remainingForNextLevel} passage{remainingForNextLevel > 1 ? 's' : ''} avant le palier
-              suivant
-            </Text>
-          </View>
-        </View>
-      </CobaltCard>
+        <View style={styles.aimGrid}>
+          <TouchableOpacity
+            style={[styles.aimTile, { backgroundColor: Colors.tileBlueBg, borderColor: Colors.tileBlueBorder }]}
+            onPress={onOpenCollection}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.aimNum, { color: '#99c2ff' }]}>{masteredCount}</Text>
+            <Text style={styles.aimLabel}>Maîtrisés</Text>
+          </TouchableOpacity>
 
-      {/* Ma collection & Mon engagement */}
-      <CobaltCard style={styles.sectionCard} onPress={onOpenCollection}>
-        <View style={styles.rowBetween}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Ionicons name="albums-outline" size={22} color={Colors.gold300} />
-            <View>
-              <Text style={styles.sectionTitle}>Ma collection</Text>
-              <Text style={styles.sectionSubtitle}>{masteredCount} / 700 passages ancrés</Text>
-            </View>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={Colors.ivory60} />
-        </View>
-      </CobaltCard>
+          <TouchableOpacity
+            style={[styles.aimTile, { backgroundColor: Colors.tileTealBg, borderColor: Colors.tileTealBorder }]}
+            onPress={onOpenCollection}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.aimNum, { color: '#5ce0b8' }]}>{masteredCount}</Text>
+            <Text style={styles.aimLabel}>Nouveaux maîtrisés</Text>
+          </TouchableOpacity>
 
-      <CobaltCard style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>Mon engagement</Text>
-        {state.engagements.length === 0 ? (
-          <Text style={styles.bodyText}>
-            Aucun engagement en cours. Choisissez un objectif (5, 10, 20, 30 passages) et une
-            échéance pour structurer votre mémorisation.
+          <TouchableOpacity
+            style={[styles.aimTile, { backgroundColor: Colors.tileAmberBg, borderColor: Colors.tileAmberBorder }]}
+            onPress={() => onOpenPractice(state.reinforceIds[0])}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.aimNum, { color: '#f5a95c' }]}>{reinforceCount}</Text>
+            <Text style={styles.aimLabel}>À renforcer</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.aimTile, { backgroundColor: Colors.tileIndigoBg, borderColor: Colors.tileIndigoBorder }]}
+            onPress={() => onNavigateTab('Progression')}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.aimNum, { color: '#9c9eff' }]}>{inProgressCount}</Text>
+            <Text style={styles.aimLabel}>Progression</Text>
+          </TouchableOpacity>
+        </View>
+      </Panel>
+
+      {/* Carte Niveau 1 */}
+      <Panel style={styles.levelPanel}>
+        <LinearGradient colors={Gradients.goldTab} style={styles.levelBadge}>
+          <Text style={styles.levelBadgeNum}>{level}</Text>
+        </LinearGradient>
+        <View style={{ flex: 1, marginHorizontal: 12 }}>
+          <Text style={styles.levelTitleRow}>
+            <Text style={styles.levelBold}>Niveau {level}</Text>
+            <Text style={styles.levelMuted}>  {toNextLevel} passages avant le niveau {level + 1}</Text>
           </Text>
+          <View style={styles.levelBarBg}>
+            <View style={[styles.levelBarFill, { width: `${Math.max(4, levelProgress * 100)}%` }]} />
+          </View>
+        </View>
+        <TouchableOpacity
+          onPress={() => onNavigateTab('Parcours')}
+          activeOpacity={0.8}
+          style={styles.roundChevronBtn}
+        >
+          <Ionicons name="star-outline" size={18} color={Colors.ivory} />
+        </TouchableOpacity>
+      </Panel>
+
+      {/* Mon engagement */}
+      <Panel>
+        <View style={styles.cardHeaderRow}>
+          <View style={styles.goldCircleIcon}>
+            <Ionicons name="disc-outline" size={18} color={Colors.gold300} />
+          </View>
+          <Text style={[styles.cardTitleSerif, { marginLeft: 12 }]}>Mon engagement</Text>
+        </View>
+
+        {state.engagements.length === 0 ? (
+          <>
+            <Text style={styles.engDesc}>
+              Aucun engagement en cours. Choisissez un objectif (5, 10, 20, 30 passages) et une échéance pour structurer votre mémorisation.
+            </Text>
+            <TouchableOpacity
+              onPress={onOpenNewEngagement}
+              activeOpacity={0.8}
+              style={styles.createEngBtn}
+            >
+              <Ionicons name="add" size={18} color={Colors.ivory} style={{ marginRight: 8 }} />
+              <Text style={styles.createEngText}>Créer mon engagement</Text>
+            </TouchableOpacity>
+          </>
         ) : (
-          <View style={{ gap: 6, marginVertical: 6 }}>
-            {state.engagements.slice(0, 2).map((eng) => (
-              <View key={eng.id} style={styles.engRow}>
-                <Ionicons name="flag-outline" size={16} color={Colors.brandGold} />
-                <Text style={styles.engText}>
-                  {eng.title} · {eng.targetCount} passages ({eng.deadlineDays} j)
-                </Text>
+          <View style={{ marginTop: 10, gap: 8 }}>
+            {state.engagements.map((eng) => (
+              <View key={eng.id} style={styles.engItem}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={styles.engItemTitle}>{eng.title}</Text>
+                  <Text style={styles.engItemCount}>
+                    {eng.verseIds.length} / {eng.targetCount}
+                  </Text>
+                </View>
+                <Text style={styles.engItemSub}>Échéance : {eng.deadlineDays} jours</Text>
               </View>
             ))}
+            <TouchableOpacity onPress={onOpenNewEngagement} style={styles.createEngBtn}>
+              <Ionicons name="add" size={18} color={Colors.ivory} style={{ marginRight: 8 }} />
+              <Text style={styles.createEngText}>Nouvel engagement</Text>
+            </TouchableOpacity>
           </View>
         )}
-        <OutlineButton
-          title="Créer mon engagement"
-          icon="add-circle-outline"
-          onPress={onOpenNewEngagement}
-          style={{ marginTop: 10 }}
-        />
-      </CobaltCard>
+      </Panel>
 
-      {/* Partager & Habitudes */}
-      <View style={styles.dualRow}>
-        <OutlineButton
-          title="Partager et inviter"
-          icon="share-social-outline"
-          onPress={onOpenAuth}
-          style={{ flex: 1 }}
-        />
-        <OutlineButton
-          title="Mes habitudes"
-          icon="clipboard-outline"
-          onPress={onOpenHabits}
-          style={{ flex: 1 }}
-        />
-      </View>
+      {/* Partager et inviter */}
+      <ActionRow title="Partager et inviter" icon="gift-outline" onPress={handleShare} />
 
-      {/* Prêt pour un défi ? */}
-      <CobaltCard style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>Prêt pour un défi ?</Text>
-        <Text style={styles.sectionSubtitle}>
-          Mesurez votre maîtrise en solo ou entre amis, ou ouvrez la Bible.
-        </Text>
-        <View style={[styles.dualRow, { marginTop: 12 }]}>
-          <GoldButton
-            title="Jouer"
-            icon="trophy-outline"
-            onPress={() => onNavigateTab('Défi')}
-            style={{ flex: 1 }}
-          />
-          <OutlineButton
-            title="Lire la Bible"
-            icon="book-outline"
-            onPress={onOpenBible}
-            style={{ flex: 1 }}
-          />
-        </View>
-      </CobaltCard>
+      {/* Faire le point sur mes habitudes */}
+      <TouchableOpacity onPress={onOpenHabits} activeOpacity={0.82} style={styles.habitsBtn}>
+        <Text style={styles.habitsBtnText}>Faire le point sur mes habitudes</Text>
+      </TouchableOpacity>
 
-      {/* Modale Progression des versets */}
-      <AppModal
-        visible={showVerseProgressModal}
-        onClose={() => setShowVerseProgressModal(false)}
-        title="Progression des versets"
-        subtitle="Période sur 30 jours"
-      >
-        <Text style={styles.bodyText}>
-          Progression nette : {masteredCount} ({masteredCount} gains, {reinforceCount} retours à
-          renforcer).
-        </Text>
-        <GoldButton
-          title="Analyser dans Progression"
-          onPress={() => {
-            setShowVerseProgressModal(false);
-            onNavigateTab('Progression');
-          }}
-          style={{ marginTop: 16 }}
-        />
-      </AppModal>
+      {/* Lire la Bible */}
+      <ActionRow title="Lire la Bible" icon="book-outline" onPress={onOpenBible} />
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg },
-  content: { padding: Spacing.md, paddingBottom: 32, gap: 14 },
-  headerBlock: { marginBottom: 4 },
-  h1: { color: Colors.ivory, fontSize: 32, fontWeight: '700' },
-  metaText: { color: Colors.ivory60, fontSize: 13, marginTop: 2 },
-  sectionCard: { gap: 6 },
-  cardEyebrow: {
-    color: Colors.gold300,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1,
+  scroll: {
+    flex: 1,
   },
-  cardTitle: { color: Colors.ivory, fontSize: 16, fontWeight: '600', lineHeight: 22 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionTitle: { color: Colors.ivory, fontSize: 17, fontWeight: '700' },
-  sectionSubtitle: { color: Colors.ivory60, fontSize: 12, marginTop: 2 },
-  linkText: { color: Colors.gold300, fontSize: 12, fontWeight: '700' },
-  grid4: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  metricBox: {
-    width: '48.5%',
-    backgroundColor: Colors.navy900,
-    borderRadius: Radii.md,
+  content: {
+    paddingHorizontal: Spacing.md,
+    paddingTop: 8,
+    paddingBottom: 26,
+    gap: 12,
+  },
+  title: {
+    color: Colors.ivory,
+    fontSize: 27,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  metaItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  metaDivider: {
+    width: 1,
+    height: 26,
+    backgroundColor: 'rgba(120, 189, 243, 0.28)',
+    marginHorizontal: 10,
+  },
+  metaText: {
+    color: Colors.ivory80,
+    fontSize: 13,
+    flexShrink: 1,
+  },
+  metaLabelSmall: {
+    color: Colors.ivory80,
+    fontSize: 12.5,
+  },
+  metaHighlight: {
+    color: Colors.gold300,
+    fontWeight: '800',
+    fontSize: 13.5,
+  },
+  heroCardWrap: {
+    borderRadius: 18,
+    borderWidth: 1.2,
+    borderColor: Colors.goldBorder,
+    overflow: 'hidden',
+  },
+  heroBg: {
+    width: '100%',
+  },
+  heroInner: {
+    padding: 16,
+  },
+  heroHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  goldCircleIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(10, 38, 80, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(208, 164, 89, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroTitle: {
+    color: Colors.ivory,
+    fontSize: 20,
+    fontWeight: '700',
+    marginLeft: 12,
+  },
+  heroDesc: {
+    color: Colors.ivory80,
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 16,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  cardTitleSerif: {
+    color: Colors.ivory,
+    fontFamily: Fonts.serif,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  cardSub: {
+    color: Colors.ivory60,
+    fontSize: 12.5,
+    marginTop: 2,
+  },
+  roundChevronBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(10, 36, 78, 0.75)',
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hr: {
+    height: 1,
+    backgroundColor: 'rgba(120, 189, 243, 0.16)',
+    marginVertical: 14,
+  },
+  aimGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  aimTile: {
+    width: '48%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    gap: 10,
+  },
+  aimNum: {
+    fontSize: 21,
+    fontWeight: '800',
+  },
+  aimLabel: {
+    color: Colors.ivory,
+    fontSize: 13,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  levelPanel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 13,
+  },
+  levelBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#fff0a7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  levelBadgeNum: {
+    color: Colors.goldInk,
+    fontSize: 19,
+    fontWeight: '900',
+  },
+  levelTitleRow: {
+    fontSize: 13,
+    marginBottom: 8,
+  },
+  levelBold: {
+    color: Colors.ivory,
+    fontWeight: '800',
+  },
+  levelMuted: {
+    color: Colors.ivory60,
+    fontSize: 12.5,
+  },
+  levelBarBg: {
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: 'rgba(246, 242, 230, 0.1)',
+    overflow: 'hidden',
+  },
+  levelBarFill: {
+    height: '100%',
+    borderRadius: 4,
+    backgroundColor: Colors.brandGold,
+  },
+  engDesc: {
+    color: Colors.ivory60,
+    fontSize: 13.5,
+    lineHeight: 20,
+    marginTop: 12,
+  },
+  createEngBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 16,
+    paddingLeft: 6,
+  },
+  createEngText: {
+    color: Colors.ivory,
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  engItem: {
+    backgroundColor: 'rgba(4, 16, 42, 0.65)',
+    borderRadius: 12,
     padding: 12,
     borderWidth: 1,
     borderColor: Colors.cardBorder,
   },
-  metricVal: { color: Colors.brandGold, fontSize: 22, fontWeight: '700' },
-  metricLbl: { color: Colors.ivory60, fontSize: 12, marginTop: 2 },
-  levelBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(208, 164, 89, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(208, 164, 89, 0.35)',
-    borderRadius: Radii.md,
-    padding: 12,
-    marginTop: 10,
+  engItemTitle: {
+    color: Colors.ivory,
+    fontWeight: '700',
+    fontSize: 14,
   },
-  levelTitle: { color: Colors.gold200, fontSize: 14, fontWeight: '700' },
-  levelSub: { color: Colors.ivory80, fontSize: 12, marginTop: 1 },
-  bodyText: { color: Colors.ivory80, fontSize: 13, lineHeight: 20, marginTop: 4 },
-  engRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  engText: { color: Colors.gold200, fontSize: 13, fontWeight: '600' },
-  dualRow: { flexDirection: 'row', gap: 10 },
+  engItemCount: {
+    color: Colors.gold200,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  engItemSub: {
+    color: Colors.ivory60,
+    fontSize: 12,
+    marginTop: 4,
+  },
+  habitsBtn: {
+    backgroundColor: 'rgba(13, 38, 82, 0.72)',
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: 'rgba(120, 189, 243, 0.18)',
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  habitsBtnText: {
+    color: Colors.ivory,
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
 });

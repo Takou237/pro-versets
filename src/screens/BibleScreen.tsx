@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Platform,
+  Image,
+  ImageBackground,
   ScrollView,
   StyleSheet,
   Text,
@@ -8,215 +9,342 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
-import { BIBLE_BOOKS, BibleBook, TOTAL_BIBLE_CHAPTERS, getChapterContent } from '../data/bible';
-import { useApp } from '../store/AppContext';
 import { Colors, Radii, Spacing } from '../theme/tokens';
-import { CobaltCard, GoldButton, OutlineButton } from '../components/UI';
+import { CircleIconButton, GoldButton, Panel, Pill } from '../components/UI';
+import { BIBLE_BOOKS, BibleBook, TOTAL_BIBLE_CHAPTERS } from '../data/bible';
+import { VERSES_CORPUS } from '../data/verses';
+import { useApp } from '../store/AppContext';
 
-export const BibleScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+const logoImg = require('../../assets/images/logo.webp');
+const studioBookImg = require('../../assets/images/studio-book.webp');
+
+interface BibleScreenProps {
+  onBack: () => void;
+  onOpenNotifications?: () => void;
+  onOpenEngagement?: () => void;
+  onOpenProgression?: () => void;
+  onOpenPractice?: () => void;
+}
+
+export const BibleScreen: React.FC<BibleScreenProps> = ({
+  onBack,
+  onOpenNotifications,
+  onOpenEngagement,
+  onOpenProgression,
+  onOpenPractice,
+}) => {
   const { state, toggleChapterRead } = useApp();
-  const [query, setQuery] = useState('');
-  const [testament, setTestament] = useState<'ALL' | 'AT' | 'NT'>('ALL');
+  const [viewMode, setViewMode] = useState<'hub' | 'books'>('hub');
   const [selectedBook, setSelectedBook] = useState<BibleBook | null>(null);
-  const [selectedChapter, setSelectedChapter] = useState<number>(1);
+  const [selectedChapter, setSelectedChapter] = useState(1);
+  const [search, setSearch] = useState('');
+  const [testament, setTestament] = useState<'ALL' | 'AT' | 'NT'>('ALL');
   const [speaking, setSpeaking] = useState(false);
 
   const filteredBooks = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return BIBLE_BOOKS.filter((b) => {
-      if (testament !== 'ALL' && b.testament !== testament) return false;
-      if (query.trim() && !b.name.toLowerCase().includes(query.toLowerCase())) return false;
-      return true;
+      const matchT = testament === 'ALL' || b.testament === testament;
+      const matchQ = !q || b.name.toLowerCase().includes(q) || b.id.toLowerCase().includes(q);
+      return matchT && matchQ;
     });
-  }, [testament, query]);
+  }, [search, testament]);
 
-  const booksStartedCount = useMemo(() => {
-    const ids = new Set(state.readChapters.map((c) => c.split('-')[0]));
-    return ids.size;
+  const readPct = Math.round((state.readChapters.length / TOTAL_BIBLE_CHAPTERS) * 100);
+  const booksStarted = useMemo(() => {
+    const set = new Set(state.readChapters.map((k) => k.split(':')[0]));
+    return set.size;
   }, [state.readChapters]);
 
-  const pct = Math.round((state.readChapters.length / TOTAL_BIBLE_CHAPTERS) * 100);
+  const chapterKey = selectedBook ? `${selectedBook.id}-${selectedChapter}` : '';
+  const isChapterRead = selectedBook ? state.readChapters.includes(chapterKey) : false;
+
+  const chapterVerses = useMemo(() => {
+    if (!selectedBook) return [];
+    return VERSES_CORPUS.filter((v) => v.book === selectedBook.name);
+  }, [selectedBook]);
+
+  const handleListenChapter = () => {
+    if (!selectedBook) return;
+    if (speaking) {
+      Speech.stop();
+      setSpeaking(false);
+      return;
+    }
+    const textToRead =
+      chapterVerses.length > 0
+        ? chapterVerses.map((v) => `${v.reference}. ${v.text}`).join(' ')
+        : `${selectedBook.name}, chapitre ${selectedChapter}. Méditez la Parole avec attention et prière.`;
+    setSpeaking(true);
+    Speech.speak(textToRead, {
+      language: 'fr-FR',
+      rate: 0.95,
+      onDone: () => setSpeaking(false),
+      onStopped: () => setSpeaking(false),
+      onError: () => setSpeaking(false),
+    });
+  };
 
   if (selectedBook) {
-    const chapterKey = `${selectedBook.id}-${selectedChapter}`;
-    const isRead = state.readChapters.includes(chapterKey);
-    const lines = getChapterContent(selectedBook.id, selectedChapter);
-
-    const handleSpeak = () => {
-      if (speaking) {
-        Speech.stop();
-        setSpeaking(false);
-        return;
-      }
-      setSpeaking(true);
-      Speech.speak(lines.join(' '), {
-        language: 'fr-FR',
-        onDone: () => setSpeaking(false),
-        onStopped: () => setSpeaking(false),
-        onError: () => setSpeaking(false),
-      });
-    };
-
     return (
-      <View style={styles.screen}>
-        <View style={styles.subHeader}>
-          <TouchableOpacity
-            style={styles.backBtn}
+      <View style={styles.root}>
+        <View style={styles.readerHeader}>
+          <CircleIconButton
+            icon="arrow-back"
             onPress={() => {
               Speech.stop();
               setSpeaking(false);
               setSelectedBook(null);
             }}
-          >
-            <Ionicons name="arrow-back" size={20} color={Colors.ivory} />
-            <Text style={styles.backText}>Livres</Text>
-          </TouchableOpacity>
-          <Text style={styles.subHeaderTitle}>
-            {selectedBook.name} {selectedChapter}
-          </Text>
-          <TouchableOpacity onPress={handleSpeak} style={styles.iconBtn}>
-            <Ionicons
-              name={speaking ? 'volume-mute-outline' : 'volume-high-outline'}
-              size={20}
-              color={Colors.brandGold}
-            />
-          </TouchableOpacity>
+            size={38}
+          />
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={styles.readerTitle}>{selectedBook.name}</Text>
+            <Text style={styles.readerSub}>
+              Chapitre {selectedChapter} / {selectedBook.chapters} · Louis Segond 1910
+            </Text>
+          </View>
+          <CircleIconButton
+            icon={speaking ? 'volume-mute' : 'volume-high-outline'}
+            onPress={handleListenChapter}
+            size={38}
+          />
         </View>
 
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.eyebrow}>CHAPITRES ({selectedBook.chapters})</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8, paddingVertical: 6 }}
-          >
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {Array.from({ length: selectedBook.chapters }, (_, i) => i + 1).map((ch) => {
+              const key = `${selectedBook.id}-${ch}`;
+              const read = state.readChapters.includes(key);
               const active = ch === selectedChapter;
-              const chRead = state.readChapters.includes(`${selectedBook.id}-${ch}`);
               return (
                 <TouchableOpacity
                   key={ch}
-                  onPress={() => {
-                    Speech.stop();
-                    setSpeaking(false);
-                    setSelectedChapter(ch);
-                  }}
-                  style={[
-                    styles.chapPill,
-                    active && styles.chapPillActive,
-                    chRead && !active && { borderColor: Colors.success },
-                  ]}
+                  onPress={() => setSelectedChapter(ch)}
+                  style={[styles.chPill, active && styles.chPillActive, read && styles.chPillRead]}
                 >
-                  <Text style={[styles.chapText, active && { color: Colors.goldInk }]}>{ch}</Text>
+                  <Text style={[styles.chText, active && { color: Colors.gold200 }]}>{ch}</Text>
                 </TouchableOpacity>
               );
             })}
           </ScrollView>
 
-          <CobaltCard style={{ gap: 12, marginTop: 8 }}>
-            <Text style={styles.readerRef}>
-              {selectedBook.name} · Chapitre {selectedChapter}
-            </Text>
-            {lines.map((line, i) => (
-              <Text key={i} style={styles.readerLine}>
-                {line}
+          <Panel style={{ gap: 12 }}>
+            {chapterVerses.length > 0 ? (
+              chapterVerses.map((v, idx) => (
+                <Text key={v.id} style={styles.verseBody}>
+                  <Text style={styles.verseNum}>{idx + 1} </Text>
+                  {v.text}
+                </Text>
+              ))
+            ) : (
+              <Text style={styles.verseBody}>
+                <Text style={styles.verseNum}>1 </Text>
+                Lecture de {selectedBook.name} chapitre {selectedChapter} (Louis Segond 1910). Prenez un moment pour méditer ce passage.
               </Text>
-            ))}
-            <Text style={styles.versionTag}>Louis Segond 1910</Text>
-          </CobaltCard>
+            )}
+          </Panel>
 
           <GoldButton
-            title={isRead ? 'Chapitre lu ✓' : 'Marquer ce chapitre comme lu'}
-            icon={isRead ? 'checkmark-circle' : 'checkmark-circle-outline'}
+            title={isChapterRead ? 'Chapitre lu ✓' : 'Marquer ce chapitre comme lu'}
             onPress={() => toggleChapterRead(chapterKey)}
-            style={{ marginTop: 8 }}
           />
         </ScrollView>
       </View>
     );
   }
 
+  if (viewMode === 'books') {
+    return (
+      <View style={styles.root}>
+        <View style={styles.readerHeader}>
+          <CircleIconButton icon="arrow-back" onPress={() => setViewMode('hub')} size={38} />
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={styles.readerTitle}>Livres de la Bible</Text>
+            <Text style={styles.readerSub}>66 livres · 1189 chapitres</Text>
+          </View>
+        </View>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <View style={styles.searchBar}>
+            <Ionicons name="search" size={18} color={Colors.ivory60} style={{ marginRight: 10 }} />
+            <TextInput
+              style={styles.searchInput}
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Rechercher un livre..."
+              placeholderTextColor={Colors.ivory60}
+            />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pill label="Tous (66)" active={testament === 'ALL'} onPress={() => setTestament('ALL')} />
+            <Pill label="Ancien T. (39)" active={testament === 'AT'} onPress={() => setTestament('AT')} />
+            <Pill label="Nouveau T. (27)" active={testament === 'NT'} onPress={() => setTestament('NT')} />
+          </View>
+          <View style={styles.booksGrid}>
+            {filteredBooks.map((book) => (
+              <TouchableOpacity
+                key={book.name}
+                style={styles.bookTile}
+                onPress={() => {
+                  setSelectedBook(book);
+                  setSelectedChapter(1);
+                }}
+              >
+                <Text style={styles.bookAbbr}>{book.id.toUpperCase()}</Text>
+                <Text style={styles.bookName} numberOfLines={1}>{book.name}</Text>
+                <Text style={styles.bookCh}>{book.chapters} ch.</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  // Vue Hub Bible exacte (capture 09_bible.png)
   return (
-    <View style={styles.screen}>
-      <View style={styles.subHeader}>
-        <TouchableOpacity style={styles.backBtn} onPress={onBack}>
-          <Ionicons name="arrow-back" size={20} color={Colors.ivory} />
-          <Text style={styles.backText}>Retour</Text>
-        </TouchableOpacity>
-        <Text style={styles.subHeaderTitle}>Espace Bible</Text>
-        <View style={{ width: 38 }} />
+    <View style={styles.root}>
+      {/* Top bar centrée avec logo médaillon */}
+      <View style={styles.hubTopBar}>
+        <CircleIconButton icon="arrow-back" onPress={onBack} size={38} />
+        <View style={styles.medallion}>
+          <Image source={logoImg} style={styles.medallionLogo} resizeMode="contain" />
+        </View>
+        <CircleIconButton
+          icon="notifications-outline"
+          onPress={onOpenNotifications || onBack}
+          size={38}
+        />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.h1}>Bible</Text>
-        <Text style={styles.subtitle}>Lecture · Suivi · Méditation · Mémorisation</Text>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text style={styles.hubTitle}>Bible</Text>
+        <Text style={styles.hubSub}>Lecture · Suivi · Méditation · Mémorisation</Text>
 
-        <View style={styles.searchBox}>
-          <Ionicons name="search-outline" size={18} color={Colors.ivory60} />
+        {/* Barre de recherche */}
+        <View style={styles.searchBar}>
+          <Ionicons name="search" size={18} color={Colors.ivory60} style={{ marginRight: 10 }} />
           <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Rechercher un livre (ex: Genèse, Psaumes...)"
-            placeholderTextColor={Colors.ivory40}
             style={styles.searchInput}
+            value={search}
+            onChangeText={setSearch}
+            onSubmitEditing={() => setViewMode('books')}
+            placeholder="Rechercher un passage, un mot, un thème..."
+            placeholderTextColor={Colors.ivory60}
           />
+          <Ionicons name="mic-outline" size={18} color={Colors.ivory60} />
         </View>
 
-        <CobaltCard style={{ gap: 8 }}>
-          <Text style={styles.eyebrow}>MON AVANCEMENT GLOBAL</Text>
+        {/* Carte Commencer ma lecture */}
+        <View style={styles.heroCardWrap}>
+          <ImageBackground source={studioBookImg} style={styles.heroBg} imageStyle={{ opacity: 0.78 }}>
+            <LinearGradient
+              colors={['rgba(8, 34, 78, 0.94)', 'rgba(8, 34, 78, 0.72)', 'rgba(8, 34, 78, 0.25)']}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={styles.heroInner}
+            >
+              <Text style={styles.heroEyebrow}>Commencer ma lecture</Text>
+              <Text style={styles.heroVersion}>Louis Segond 1910</Text>
+              <GoldButton
+                title="Ouvrir la Bible"
+                icon="play-outline"
+                onPress={() => setViewMode('books')}
+                style={{ marginTop: 14 }}
+              />
+            </LinearGradient>
+          </ImageBackground>
+        </View>
+
+        {/* 4 tuiles rapides */}
+        <View style={styles.quickGrid}>
+          <TouchableOpacity style={styles.quickTile} onPress={() => setViewMode('books')}>
+            <Ionicons name="book-outline" size={20} color={Colors.gold300} />
+            <Text style={styles.quickLabel}>Lire un{'\n'}passage</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.quickTile}
+            onPress={onOpenEngagement || (() => setViewMode('books'))}
+          >
+            <Ionicons name="disc-outline" size={20} color={Colors.gold300} />
+            <Text style={styles.quickLabel}>Prendre un{'\n'}engagement</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.quickTile}
+            onPress={onOpenPractice || (() => setViewMode('books'))}
+          >
+            <Ionicons name="bookmark-outline" size={20} color={Colors.gold300} />
+            <Text style={styles.quickLabel}>Mes{'\n'}passages</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.quickTile} onPress={() => setSelectedBook(BIBLE_BOOKS[18])}>
+            <Ionicons name="pencil-outline" size={20} color={Colors.gold300} />
+            <Text style={styles.quickLabel}>Méditation</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Mon avancement global */}
+        <Panel style={{ gap: 14 }}>
+          <Text style={styles.cardTitle}>Mon avancement global</Text>
           <View style={styles.statsRow}>
-            <Text style={styles.bigPct}>{pct} %</Text>
-            <View>
-              <Text style={styles.statLine}>
-                {state.readChapters.length} / {TOTAL_BIBLE_CHAPTERS} Chapitres lus
-              </Text>
-              <Text style={styles.statLine}>{booksStartedCount} / 66 Livres commencés</Text>
+            <View style={styles.pctRing}>
+              <Text style={styles.pctText}>{readPct} %</Text>
+            </View>
+            <View style={styles.statCol}>
+              <Ionicons name="stats-chart" size={16} color={Colors.gold300} />
+              <Text style={styles.statVal}>{state.readChapters.length} / 1189</Text>
+              <Text style={styles.statLbl}>Chapitres lus</Text>
+            </View>
+            <View style={styles.statVDivider} />
+            <View style={styles.statCol}>
+              <Ionicons name="book-outline" size={16} color={Colors.gold300} />
+              <Text style={styles.statVal}>{booksStarted} / 66</Text>
+              <Text style={styles.statLbl}>Livres lus</Text>
             </View>
           </View>
-        </CobaltCard>
+          <TouchableOpacity
+            style={styles.darkPillBtn}
+            onPress={onOpenProgression || onBack}
+            activeOpacity={0.82}
+          >
+            <Ionicons name="stats-chart" size={15} color={Colors.gold300} style={{ marginRight: 8 }} />
+            <Text style={styles.darkPillText}>Voir ma progression</Text>
+          </TouchableOpacity>
+        </Panel>
 
-        <View style={styles.filterRow}>
-          {[
-            { id: 'ALL', label: 'Tous (66)' },
-            { id: 'AT', label: 'Ancien Test. (39)' },
-            { id: 'NT', label: 'Nouveau Test. (27)' },
-          ].map((t) => {
-            const active = testament === t.id;
-            return (
-              <TouchableOpacity
-                key={t.id}
-                onPress={() => setTestament(t.id as 'ALL' | 'AT' | 'NT')}
-                style={[styles.filterPill, active && styles.filterPillActive]}
-              >
-                <Text style={[styles.filterText, active && { color: Colors.goldInk }]}>
-                  {t.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        {/* Mes engagements */}
+        <Panel style={{ gap: 12 }}>
+          <Text style={styles.cardTitle}>Mes engagements</Text>
+          <TouchableOpacity
+            style={styles.darkPillBtn}
+            onPress={onOpenEngagement || onBack}
+            activeOpacity={0.82}
+          >
+            <Ionicons name="disc-outline" size={16} color={Colors.gold300} style={{ marginRight: 8 }} />
+            <Text style={styles.darkPillText}>Voir mes engagements</Text>
+          </TouchableOpacity>
+        </Panel>
 
-        <View style={{ gap: 8 }}>
-          {filteredBooks.map((book) => (
-            <TouchableOpacity
-              key={book.id}
-              style={styles.bookRow}
-              onPress={() => {
-                setSelectedBook(book);
-                setSelectedChapter(1);
-              }}
-            >
-              <View>
-                <Text style={styles.bookName}>{book.name}</Text>
-                <Text style={styles.bookMeta}>
-                  {book.testament === 'AT' ? 'Ancien Testament' : 'Nouveau Testament'} ·{' '}
-                  {book.chapters} chap.
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={Colors.ivory60} />
-            </TouchableOpacity>
-          ))}
+        {/* 4 tuiles bas */}
+        <View style={styles.quickGrid}>
+          <TouchableOpacity style={styles.quickTile} onPress={() => setViewMode('books')}>
+            <Ionicons name="book-outline" size={20} color={Colors.gold300} />
+            <Text style={styles.quickLabel}>Livres de la{'\n'}Bible</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.quickTile} onPress={onOpenProgression || onBack}>
+            <Ionicons name="stats-chart" size={20} color={Colors.gold300} />
+            <Text style={styles.quickLabel}>Suivi et{'\n'}statistiques</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.quickTile} onPress={onOpenPractice || onBack}>
+            <Ionicons name="disc-outline" size={20} color={Colors.gold300} />
+            <Text style={styles.quickLabel}>Passages à{'\n'}mémoriser</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.quickTile} onPress={onOpenNotifications || onBack}>
+            <Ionicons name="notifications-outline" size={20} color={Colors.gold300} />
+            <Text style={styles.quickLabel}>Plans et{'\n'}rappels</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </View>
@@ -224,89 +352,196 @@ export const BibleScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg },
-  subHeader: {
+  root: { flex: 1 },
+  hubTopBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.md,
-    paddingVertical: 12,
-    backgroundColor: Colors.navy950,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(120, 189, 243, 0.16)',
+    paddingTop: 8,
+    paddingBottom: 4,
   },
-  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  backText: { color: Colors.ivory, fontSize: 14, fontWeight: '600' },
-  subHeaderTitle: { color: Colors.gold200, fontSize: 16, fontWeight: '700' },
-  iconBtn: {
+  medallion: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(13, 52, 98, 0.9)',
+    borderWidth: 1.5,
+    borderColor: Colors.gold400,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  medallionLogo: {
+    width: 60,
+    height: 44,
+  },
+  content: {
+    paddingHorizontal: Spacing.md,
+    paddingBottom: 28,
+    gap: 12,
+  },
+  hubTitle: {
+    color: Colors.ivory,
+    fontSize: 25,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  hubSub: {
+    color: Colors.ivory80,
+    fontSize: 12.5,
+    textAlign: 'center',
+    marginTop: -6,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(6, 25, 58, 0.85)',
+    borderRadius: Radii.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(111, 173, 217, 0.42)',
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+  },
+  searchInput: {
+    flex: 1,
+    color: Colors.ivory,
+    fontSize: 14,
+  },
+  heroCardWrap: {
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    overflow: 'hidden',
+  },
+  heroBg: { width: '100%' },
+  heroInner: {
+    padding: 18,
+  },
+  heroEyebrow: {
+    color: Colors.gold300,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  heroVersion: {
+    color: Colors.ivory,
+    fontSize: 22,
+    fontWeight: '800',
+    marginTop: 4,
+  },
+  quickGrid: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  quickTile: {
+    flex: 1,
+    backgroundColor: 'rgba(9, 34, 74, 0.88)',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 6,
+  },
+  quickLabel: {
+    color: Colors.ivory,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+    lineHeight: 14,
+  },
+  cardTitle: {
+    color: Colors.ivory,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  pctRing: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    borderWidth: 3,
+    borderColor: 'rgba(95, 160, 235, 0.45)',
+    backgroundColor: 'rgba(5, 20, 48, 0.85)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pctText: {
+    color: Colors.ivory,
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  statCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 3,
+  },
+  statVDivider: {
+    width: 1,
+    height: 38,
+    backgroundColor: 'rgba(120, 189, 243, 0.25)',
+  },
+  statVal: {
+    color: Colors.ivory,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  statLbl: {
+    color: Colors.ivory60,
+    fontSize: 11.5,
+  },
+  darkPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(6, 24, 56, 0.9)',
+    borderRadius: Radii.pill,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    paddingVertical: 12,
+  },
+  darkPillText: {
+    color: Colors.ivory,
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  readerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 12,
+  },
+  readerTitle: { color: Colors.ivory, fontSize: 19, fontWeight: '800' },
+  readerSub: { color: Colors.ivory60, fontSize: 12.5 },
+  chPill: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: Colors.ivory08,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  content: { padding: Spacing.md, paddingBottom: 36, gap: 12 },
-  h1: { color: Colors.ivory, fontSize: 32, fontWeight: '700' },
-  subtitle: { color: Colors.ivory60, fontSize: 13 },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.navy900,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    borderRadius: Radii.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 8,
-  },
-  searchInput: { flex: 1, color: Colors.ivory, fontSize: 14 },
-  eyebrow: { color: Colors.gold300, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  statsRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  bigPct: { color: Colors.brandGold, fontSize: 32, fontWeight: '800' },
-  statLine: { color: Colors.ivory80, fontSize: 13 },
-  filterRow: { flexDirection: 'row', gap: 8 },
-  filterPill: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    backgroundColor: Colors.navy900,
-    alignItems: 'center',
-  },
-  filterPillActive: { backgroundColor: Colors.gold300, borderColor: Colors.brandGold },
-  filterText: { color: Colors.ivory80, fontSize: 11, fontWeight: '700' },
-  bookRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: Colors.navy900,
-    borderRadius: Radii.md,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-  },
-  bookName: { color: Colors.ivory, fontSize: 15, fontWeight: '700' },
-  bookMeta: { color: Colors.ivory60, fontSize: 12, marginTop: 2 },
-  chapPill: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.navy900,
+    backgroundColor: 'rgba(8, 30, 68, 0.85)',
     borderWidth: 1,
     borderColor: Colors.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chapPillActive: { backgroundColor: Colors.brandGold, borderColor: Colors.brandGold },
-  chapText: { color: Colors.ivory, fontWeight: '700' },
-  readerRef: { color: Colors.brandGold, fontSize: 18, fontWeight: '700' },
-  readerLine: {
-    color: Colors.ivory,
-    fontSize: 16,
-    lineHeight: 25,
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+  chPillActive: { borderColor: Colors.gold400, backgroundColor: 'rgba(208, 164, 89, 0.2)' },
+  chPillRead: { borderColor: Colors.success },
+  chText: { color: Colors.ivory, fontWeight: '700' },
+  verseBody: { color: Colors.ivory, fontSize: 15, lineHeight: 24 },
+  verseNum: { color: Colors.gold300, fontWeight: '800' },
+  booksGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  bookTile: {
+    width: '48%',
+    backgroundColor: 'rgba(9, 34, 74, 0.88)',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    padding: 12,
   },
-  versionTag: { color: Colors.ivory60, fontSize: 12, marginTop: 6 },
+  bookAbbr: { color: Colors.gold300, fontSize: 11, fontWeight: '800' },
+  bookName: { color: Colors.ivory, fontSize: 14, fontWeight: '700', marginTop: 2 },
+  bookCh: { color: Colors.ivory60, fontSize: 11.5, marginTop: 4 },
 });
