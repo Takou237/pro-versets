@@ -32,7 +32,7 @@ Référence fonctionnelle complète : `https://bnk-five.vercel.app/#` (v2.44.2, 
   - [ ] Ajouter le barème d'étoiles (`+3 / +2 / +1 / 0 / -1 / -2`), la matrice `N1`–`N4`, les bonus de déblocage (`+5 / +6 / +7`) et la pénalité de rétrogradation (`-3`).
   - [ ] Ajouter les sous-écrans : *Toute la route*, *Comprendre mon parcours*, *Mon Évolution*, *Mon activité*, *Détail tribu*.
 - [ ] **Progression (`ProgressionScreen.tsx`)** :
-  - [ ] Remplacer la plage de dates codée en dur (`Du 10 novembre 2026... · Africa/Lagos`) par un vrai calcul dynamique selon le filtre (*Jour*, *Semaine*, *Mois*, *Période* personnalisée) et le fuseau local.
+  - [x] Remplacer la plage de dates codée en dur (`Du 10 novembre 2026... · Africa/Lagos`) par un vrai calcul dynamique selon le filtre (*Jour*, *Semaine*, *Mois*, *Période* personnalisée) et le fuseau local.
   - [ ] Ajouter la courbe interactive datée, l'écran **Analyser** (Volume vs Efficacité, Fiabilité, Comparaison) et le détail des **21 albums** dans *Ma Collection*.
 
 ### 3. Modes de jeu, Défi & Voix
@@ -49,15 +49,16 @@ Référence fonctionnelle complète : `https://bnk-five.vercel.app/#` (v2.44.2, 
 - [ ] **Paramètres (`SettingsScreen.tsx`)** : test réel permission micro, choix voix/vitesse `expo-speech`, export/import JSON réel des données locales.
 
 ### 5. Fidélité visuelle & Front-end (rendu identique au site web)
-- [ ] **En-tête (`TopBar.tsx`) & Salutation (`FocusScreen.tsx`)** : ajouter la variante `Niv. X` + `Y j` sur les onglets *Avancer*, *Défi* et *Progression*, et afficher la salutation dynamique (*Bonjour / Bonsoir / Bonne nuit <Nom>*) sur *Focus*.
+- [x] **En-tête (`TopBar.tsx`) & Salutation (`FocusScreen.tsx`)** : variante pilule `Niv. X` + `Y j` sur les onglets *Avancer*, *Défi* et *Progression*, suppression de l'en-tête sur *Parcours*, et salutation dynamique (*Bonjour / Bonsoir / Bonne nuit <Nom>*) sur *Focus*.
 - [ ] **Barre de navigation (`BottomTabBar.tsx`)** : remplacer les icônes `Ionicons` par les 5 illustrations officielles (`menu-focus.webp`, `menu-avancer.webp`, `menu-parcours.webp`, `menu-defi.webp`, `menu-progression.webp`).
-- [ ] **Bannières illustrées** : intégrer les illustrations de fond à droite sur les cartes-bannières *Avancer*, *Défi*, *Défi Bonus Kids* (`studio.webp`) et *Bible* (*Commencer ma lecture*).
-- [ ] **Parcours (`ParcoursScreen.tsx`)** : intégrer les 12 emblèmes vectoriels dorés (`emblem_*.svg` pour la carte héros et la grille 4×3 *Mes récompenses*) et le dock flottant **`► Continuer`** avec les pilules *Comprendre mon parcours* / *Mon Évolution*.
+- [ ] **Bannières illustrées** : intégrer les illustrations de fond à droite sur les cartes-bannières *Défi*, *Défi Bonus Kids* (`studio.webp`) et *Bible* (*Commencer ma lecture*).
+- [ ] **Parcours (`ParcoursScreen.tsx`)** :
+  - [x] Dock flottant **`► Continuer`** fixé en bas de l'écran.
+  - [ ] Intégrer les 12 emblèmes vectoriels dorés (`emblem_*.svg` pour la carte héros et la grille 4×3 *Mes récompenses*).
 - [ ] **Studio, Quiz & Rapport** :
-  - [ ] Aligner `StudioScreen.tsx` sur la scène 3D du site (rideaux/projecteurs, médaillon avec couronne, podium + livre doré, 3 thèmes : *Studio actuel*, *Grande Salle*, *Bibliothèque*).
-  - [ ] Créer l'écran **Quiz** immersif (livre doré, slots `Ma réponse · 0/3 mots` ou `Livre / Chapitre / Verset`, tuiles animées avec `+5/+3/+2 pts`, bandeau *Bravo / Parfait / Magistral*).
-  - [ ] Créer l'écran **Rapport / Résultat** (note moyenne en grand, carte ampoule *Ma prochaine action*, liste des scores par question).
-- [ ] **Ambiance, Modales & Typographie (`tokens.ts`, `UI.tsx`)** : ajouter les particules dorées d'arrière-plan (désactivables si animations réduites), uniformiser les *bottom sheets* avec bordure supérieure `#70bcff` + bouton `✕` circulaire, et charger une police Serif dédiée via `expo-font` pour les titres et références.
+  - [x] Aligner `StudioScreen.tsx` sur la scène du site (en-tête *PRO VERSETS+*, 3 pilules statut, médaillon avec couronne, podium + `studio-book.webp`, barre points Quiz et écran Rapport note moyenne).
+  - [ ] Ajouter les 3 thèmes de studio (*Studio actuel*, *Grande Salle*, *Bibliothèque*) et les modes de réponse complets (*Mots du verset* + *Livre / Chapitre / Verset*).
+- [ ] **Ambiance, Modales & Typographie (`tokens.ts`, `UI.tsx`)** : ajouter les particules dorées d'arrière-plan (désactivables si animations réduites) et charger une police Serif dédiée via `expo-font` pour les titres et références.
 
 ### 6. Qualité, Accessibilité & Build APK
 - [ ] Corriger les points d'accessibilité identifiés lors de la QA (labels de boutons manquants, gestion du focus à la fermeture des modales, attributs de champs).
