@@ -58,6 +58,11 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
     }
   };
 
+  const trimmedName = state.displayName.trim();
+  const hr = new Date().getHours();
+  const timeGreeting = hr < 6 ? 'Bonne nuit' : hr < 12 ? 'Bonjour' : hr < 18 ? 'Bon après-midi' : 'Bonsoir';
+  const focusTitle = trimmedName && trimmedName !== 'Invité' ? `${timeGreeting} ${trimmedName}` : 'Bienvenue';
+
   return (
     <ScrollView
       style={styles.scroll}
@@ -65,7 +70,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
       showsVerticalScrollIndicator={false}
     >
       {/* En-tête Bienvenue */}
-      <Text style={styles.title}>Bienvenue</Text>
+      <Text style={styles.title}>{focusTitle}</Text>
 
       <View style={styles.metaRow}>
         <View style={styles.metaItem}>

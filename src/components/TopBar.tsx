@@ -97,36 +97,43 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   // variant === 'subtab' (Avancer, Défi, Progression)
   return (
-    <View style={styles.subtabRow}>
-      <View style={styles.leftGroup}>
-        {onBack ? <CircleIconButton icon="arrow-back" onPress={onBack} size={36} /> : null}
-        <TouchableOpacity style={styles.avatarRingOuterSmall} onPress={onOpenProfile} activeOpacity={0.8}>
-          <View style={styles.avatarRingInnerSmall}>
-            <Text style={styles.avatarText}>{initials}</Text>
-          </View>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={onOpenBible} activeOpacity={0.85}>
-          <Image source={logoImg} style={styles.logoImgSmall} resizeMode="contain" />
-        </TouchableOpacity>
-      </View>
+    <View style={styles.focusWrap}>
+      <LinearGradient
+        colors={['rgba(14, 58, 108, 0.72)', 'rgba(7, 29, 64, 0.90)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.focusPill}
+      >
+        <View style={styles.leftGroup}>
+          {onBack ? <CircleIconButton icon="arrow-back" onPress={onBack} size={36} /> : null}
+          <TouchableOpacity style={styles.avatarRingOuterSmall} onPress={onOpenProfile} activeOpacity={0.8}>
+            <View style={styles.avatarRingInnerSmall}>
+              <Text style={styles.avatarText}>{initials}</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={onOpenBible} activeOpacity={0.85}>
+            <Image source={logoImg} style={styles.logoImgSmall} resizeMode="contain" />
+          </TouchableOpacity>
+        </View>
 
-      <View style={styles.rightBadges}>
-        <View style={styles.statPillGold}>
-          <Ionicons name="star-outline" size={12} color={Colors.gold300} style={{ marginRight: 4 }} />
-          <Text style={styles.statPillText}>Niv. {level}</Text>
+        <View style={styles.rightBadges}>
+          <View style={styles.statPillGold}>
+            <Ionicons name="star-outline" size={12} color={Colors.gold300} style={{ marginRight: 4 }} />
+            <Text style={styles.statPillText}>Niv. {level}</Text>
+          </View>
+          <View style={styles.statPill}>
+            <Ionicons name="flame-outline" size={12} color={Colors.ivory80} style={{ marginRight: 3 }} />
+            <Text style={styles.statPillText}>{state.sessionsCount} j</Text>
+          </View>
+          <TouchableOpacity
+            onPress={onOpenInfo || onOpenSettings}
+            activeOpacity={0.8}
+            style={styles.infoBtn}
+          >
+            <Ionicons name="information-circle-outline" size={18} color={Colors.ivory80} />
+          </TouchableOpacity>
         </View>
-        <View style={styles.statPill}>
-          <Ionicons name="flame-outline" size={12} color={Colors.ivory80} style={{ marginRight: 3 }} />
-          <Text style={styles.statPillText}>{state.sessionsCount} j</Text>
-        </View>
-        <TouchableOpacity
-          onPress={onOpenInfo || onOpenSettings}
-          activeOpacity={0.8}
-          style={styles.infoBtn}
-        >
-          <Ionicons name="information-circle-outline" size={18} color={Colors.ivory80} />
-        </TouchableOpacity>
-      </View>
+      </LinearGradient>
     </View>
   );
 };

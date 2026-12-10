@@ -177,20 +177,16 @@ function MainApp() {
           <View style={{ flex: 1 }}>{renderFullOverlay()}</View>
         ) : (
           <View style={{ flex: 1 }}>
-            <TopBar
-              variant={topBarVariant}
-              onBack={() => {
-                if (isTabbedOverlay) {
-                  setOverlay({ name: 'none' });
-                } else {
-                  setActiveTab('Focus');
-                }
-              }}
-              onOpenProfile={() => setShowProfile(true)}
-              onOpenBible={() => setOverlay({ name: 'bible' })}
-              onOpenNotifications={() => setShowNotifications(true)}
-              onOpenSettings={() => setOverlay({ name: 'settings' })}
-            />
+            {topBarVariant !== 'parcours' ? (
+              <TopBar
+                variant={topBarVariant}
+                onBack={isTabbedOverlay ? () => setOverlay({ name: 'none' }) : undefined}
+                onOpenProfile={() => setShowProfile(true)}
+                onOpenBible={() => setOverlay({ name: 'bible' })}
+                onOpenNotifications={() => setShowNotifications(true)}
+                onOpenSettings={() => setOverlay({ name: 'settings' })}
+              />
+            ) : null}
 
             <View style={{ flex: 1 }}>
               {isTabbedOverlay ? renderTabbedOverlay() : renderTabContent()}
