@@ -25,6 +25,20 @@ export const ProgressionScreen: React.FC<ProgressionScreenProps> = ({
   const reinforce = state.reinforceIds.length;
   const inProgress = state.trainingIds.length;
 
+  const formatDateFr = (d: Date) =>
+    d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local';
+  const now = new Date();
+  const start = new Date(now);
+  if (period === 'Semaine') start.setDate(now.getDate() - 6);
+  else if (period === 'Mois') start.setDate(now.getDate() - 29);
+  else if (period === 'Période') start.setDate(now.getDate() - 89);
+
+  const dateRangeText =
+    period === 'Jour'
+      ? `Aujourd’hui, ${formatDateFr(now)} · ${tz}`
+      : `Du ${formatDateFr(start)} au ${formatDateFr(now)} · ${tz}`;
+
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       {showHint ? (
@@ -63,7 +77,7 @@ export const ProgressionScreen: React.FC<ProgressionScreenProps> = ({
         })}
       </View>
 
-      <Text style={styles.dateRange}>Du 10 novembre 2026 au 9 décembre 2026 · Africa/Lagos</Text>
+      <Text style={styles.dateRange}>{dateRangeText}</Text>
 
       {/* Carte Citations ancrées */}
       <Panel goldBorder style={{ padding: 18 }}>

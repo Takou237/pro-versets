@@ -213,14 +213,15 @@ export const ParcoursScreen: React.FC<ParcoursScreenProps> = ({ onStartChallenge
             <Text style={styles.bottomPillText}>Mon Évolution</Text>
           </TouchableOpacity>
         </View>
+      </ScrollView>
 
+      <View style={styles.journeyDock}>
         <GoldButton
           title="Continuer"
           icon="play"
           onPress={onStartChallenge}
-          style={{ marginTop: 4 }}
         />
-      </ScrollView>
+      </View>
 
       {/* Modale détail tribu */}
       <SheetModal
@@ -317,9 +318,17 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: {
     paddingHorizontal: Spacing.md,
-    paddingTop: 50,
-    paddingBottom: 24,
+    paddingTop: 14,
+    paddingBottom: 16,
     gap: 12,
+  },
+  journeyDock: {
+    paddingHorizontal: Spacing.md,
+    paddingTop: 8,
+    paddingBottom: 10,
+    backgroundColor: 'rgba(4, 16, 42, 0.82)',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(112, 188, 255, 0.2)',
   },
   heroCard: {
     borderRadius: 20,
